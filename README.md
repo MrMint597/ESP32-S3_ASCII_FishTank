@@ -47,3 +47,9 @@ FishTank/
     ├── Fish.h / .cpp    # Fisch-Klasse (Bewegung, Farbmuster, Futtersuche, Fresskoma, Anemonen-Kuscheln)
     ├── Seaweed.h / .cpp # Animierte Seegras-Halme mit Sinus-Strömung
     └── Decor.h / .cpp   # Meeresboden (_, ., ,), Seeanemone, Geweihkoralle & Miesmuschel inkl. Glitzer
+
+---
+
+## Fotos
+![ESP32-S3 ASCII FishTank1](assets/FishTank1.jpg)
+![ESP32-S3 ASCII FishTank2](assets/FishTank2.jpg)
