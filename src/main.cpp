@@ -1,11 +1,15 @@
 #include <Arduino.h>
+#include <TFT_eSPI.h>
 
-// put function declarations here:
-int myFunction(int, int);
+// Creating new TFT_eSPI object
+TFT_eSPI tft = TFT_eSPI();
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
+  // Switch Display Power: ON 
+  pinMode(15, OUTPUT);
+  digitalWrite(15, HIGH);
+
+
 }
 
 void loop() {
