@@ -13,6 +13,10 @@ int fishY = 75;
 int dir = 1;                        // Direction for the fish -> 1= to the right; -1= to the left
 unsigned long lastFrame = 0;        // Saves time of the last frame
 
+// Bubbles
+int bubbleX = 115;
+int bubbleY = 75;
+
 void setup() {
   // Switch Display Power: ON
   pinMode(15, OUTPUT);
@@ -24,14 +28,31 @@ void setup() {
 
   // Fill screen black and draw fish
   img.createSprite(320, 170);
+}
+
+void loop() {
+  if (millis() - lastFrame < 50){
+    return;
+  }
+  lastFrame = millis();
+
+  fishX += dir * 3;
+
+  if (fishX > 220){
+    dir = -1;
+  }
+  if (fishX < 10){
+    dir = 1;
+  }
+
+  int waveY = fishY + ((fishX / 12) % 3) - 1;
 
   img.fillScreen(TFT_BLACK);
   img.setTextSize(2);
   img.setTextColor(TFT_CYAN, TFT_BLACK);
-  img.drawString("><(((o>", 50, 75);
-}
+  img.drawString(dir == 1 ? "><(((o>" : "<o)))><", fishX, waveY);
+  img.pushSprite(0, 0);
 
-void loop() {
   // put your main code here, to run repeatedly:
 }
 
