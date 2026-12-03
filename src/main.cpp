@@ -47,8 +47,15 @@ void loop() {
 
   int waveY = fishY + ((fishX / 12) % 3) - 1;
 
+  bubbleY -= 3;
+  if (bubbleY < 26) {
+    bubbleY = waveY;
+    bubbleX = (dir == 1) ? (fishX + 95) : (fishX - 10);
+  }
   img.fillScreen(TFT_BLACK);
   img.setTextSize(2);
+
+  
   img.setTextColor(TFT_CYAN, TFT_BLACK);
   img.drawString(dir == 1 ? "><(((o>" : "<o)))><", fishX, waveY);
   img.pushSprite(0, 0);
