@@ -12,6 +12,11 @@ void setup() {
   // Start display and rotate sideways
   tft.init();
   tft.setRotation(1);
+
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextSize(2);
+  tft.setTextColor(TFT_CYAN, TFT_BLACK);
+  tft.drawString("><(((o>", 50, 75);
 }
 
 void loop() {
