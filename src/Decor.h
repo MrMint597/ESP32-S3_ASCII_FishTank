@@ -1,7 +1,6 @@
 #pragma once
 #include <Arduino.h>
 #include <TFT_eSPI.h>
-#include "Fish.h"
 
 struct Sparkle {
   float x;
@@ -16,7 +15,7 @@ struct Sparkle {
 class Decor {
 public:
   Decor();
-  void update(float dt, Food pellets[], int maxFood);
+  void update(float dt);
   void draw(TFT_eSprite &sprite, int offsetX);
 
   bool consumeClamBubble(float &outX, float &outY);
@@ -31,18 +30,10 @@ private:
   static const int MAX_SPARKLES = 8;
   Sparkle sparkles[MAX_SPARKLES];
 
-  // Bodenputz-Krabbe
-  bool crabActive;
-  float crabX;
-  int crabDir;
-  float crabSpawnTimer;
-  float crabEatTimer;
-
   void spawnClamSparkles(float x, float y);
   void drawFloorLine(TFT_eSprite &sprite, int offsetX);
   void drawAnemone(TFT_eSprite &sprite, int x, int offsetX);
   void drawClam(TFT_eSprite &sprite, int x, int offsetX);
   void drawSparkles(TFT_eSprite &sprite, int offsetX);
   void drawCoral(TFT_eSprite &sprite, int x, int offsetX);
-  void drawCrab(TFT_eSprite &sprite, int offsetX);
 };

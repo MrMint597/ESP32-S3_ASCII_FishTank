@@ -282,7 +282,7 @@ void loop() {
 
   // 3. Seegras und Bodendeko (inkl. Krabbe, Glitzer) aktualisieren
   seaweed.update(dt);
-  decor.update(dt, pellets, MAX_FOOD);
+  decor.update(dt);
 
   float bx, by;
   if (decor.consumeClamBubble(bx, by)) {

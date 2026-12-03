@@ -9,13 +9,6 @@ Decor::Decor() {
   for (int i = 0; i < MAX_SPARKLES; i++) {
     sparkles[i].life = 0.0f;
   }
-
-  // Startet beim ersten Erscheinen von links nach rechts
-  crabActive = false;
-  crabX = -18.0f;
-  crabDir = 1;
-  crabSpawnTimer = 10.0f;
-  crabEatTimer = 0.0f;
 }
 
 void Decor::spawnClamSparkles(float x, float y) {
@@ -35,10 +28,10 @@ void Decor::spawnClamSparkles(float x, float y) {
   }
 }
 
-void Decor::update(float dt, Food pellets[], int maxFood) {
+void Decor::update(float dt) {
   phase += 1.6f * dt;
 
-  // 1. Miesmuschel & Glitzer-Schwall
+  // Miesmuschel & Glitzer-Schwall
   bool isOpen = sin(phase * 0.65f) > 0.75f;
   if (isOpen && !clamWasOpen) {
     clamBubblePending = true;
@@ -54,55 +47,6 @@ void Decor::update(float dt, Food pellets[], int maxFood) {
       sparkles[i].x += sparkles[i].vx * dt;
       sparkles[i].y += sparkles[i].vy * dt;
       sparkles[i].life -= dt;
-    }
-  }
-
-  // 2. Krabbe als Bodenputzkolonne
-  if (crabEatTimer > 0.0f) {
-    crabEatTimer -= dt;
-  }
-
-  if (!crabActive) {
-    crabSpawnTimer -= dt;
-    // Wenn Futter am Boden liegt, rückt die Putzkolonne schneller aus
-    for (int i = 0; i < maxFood; i++) {
-      if (pellets[i].active && pellets[i].y >= 148.0f && crabSpawnTimer > 3.5f) {
-        crabSpawnTimer = 3.0f;
-        break;
-      }
-    }
-
-    if (crabSpawnTimer <= 0.0f) {
-      // Startet exakt an der Seite (crabX) und in der Richtung (crabDir),
-      // die beim letzten Rauslaufen vorbereitet wurde
-      crabActive = true;
-    }
-  } else {
-    crabX += crabDir * 22.0f * dt;
-
-    // Abgesunkenes Futter aufsammeln
-    for (int i = 0; i < maxFood; i++) {
-      if (pellets[i].active && pellets[i].y >= 148.0f) {
-        if (abs(pellets[i].x - crabX) < 13.0f) {
-          pellets[i].active = false;
-          crabEatTimer = 0.4f;
-        }
-      }
-    }
-
-    // Rechts rausgelaufen -> für nächsten Auftritt rechts positionieren (läuft dann nach links)
-    if (crabDir == 1 && crabX > 342.0f) {
-      crabActive = false;
-      crabX = 338.0f;
-      crabDir = -1;
-      crabSpawnTimer = 22.0f;
-    }
-    // Links rausgelaufen -> für nächsten Auftritt links positionieren (läuft dann nach rechts)
-    else if (crabDir == -1 && crabX < -22.0f) {
-      crabActive = false;
-      crabX = -18.0f;
-      crabDir = 1;
-      crabSpawnTimer = 22.0f;
     }
   }
 }
@@ -217,30 +161,11 @@ void Decor::drawCoral(TFT_eSprite &sprite, int x, int offsetX) {
   sprite.drawString("v", x + 6 + offsetX, 135);
 }
 
-void Decor::drawCrab(TFT_eSprite &sprite, int offsetX) {
-  if (!crabActive) return;
-
-  int cx = (int)crabX + offsetX;
-  if (cx < -30 || cx > 190) return;
-
-  sprite.setFreeFont(&FreeSans9pt7b);
-  sprite.setTextDatum(MC_DATUM);
-  sprite.setTextColor(sprite.color565(0xFF, 0x59, 0x38));
-
-  bool step = ((int)(phase * 7.0f) % 2 == 0);
-  const char* crabSprite = (crabEatTimer > 0.0f)
-    ? "V(o_o)V"
-    : (step ? "v(o_o)v" : "-(o_o)-");
-
-  sprite.drawString(crabSprite, cx, 157);
-}
-
 void Decor::draw(TFT_eSprite &sprite, int offsetX) {
   drawFloorLine(sprite, offsetX);
   drawAnemone(sprite, 101, offsetX);
   drawClam(sprite, 159, offsetX);
   drawSparkles(sprite, offsetX);
   drawCoral(sprite, 216, offsetX);
-  drawCrab(sprite, offsetX);
   sprite.setTextDatum(TL_DATUM);
 }
