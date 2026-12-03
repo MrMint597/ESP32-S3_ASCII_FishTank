@@ -76,4 +76,5 @@ FishTank/
 ## 🚀 Installation & Build (VS Code + PlatformIO)
 
 1. Repository klonen und den Projektordner in **VS Code** mit installierter **PlatformIO IDE**-Erweiterung öffnen.
-2. Sicherstellen, dass in der `platformio.ini` die Bibliothek `bodmer/TFT_eSPI` eingebunden und `Setup206_LilyGo
+2. Sicherstellen, dass in der `platformio.ini` die Bibliothek `bodmer/TFT_eSPI` eingebunden und `Setup206_LilyGo_T_Display_S3.h` über `build_flags` aktiviert ist.
+3. Das LILYGO T-Display-S3 per USB-C verbinden und über **PlatformIO: Upload** kompilieren und flashen.
