@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include <TFT_eSPI.h>
+#include "Fish.h"
+#include "Seaweed.h"
 
 TFT_eSPI tft = TFT_eSPI();
 // Halbe Bildschirmbreite (160 x 170 px) verhindert den Bus-Überlauf rechts
@@ -13,17 +15,10 @@ bool lastBtn0 = HIGH;
 bool lastBtn14 = HIGH;
 unsigned long lastPressTime = 0;
 
-// Zustand des Fisches
-float fishX = 20.0;
-float fishY = 98.0;
-int dir = 1;               // 1 = rechts, -1 = links
-float wigglePhase = 0.0;
-float depthPhase = 0.0;
-int targetFood = -1;       // Index des aktuell anvisierten Futterkorns (-1 = keins)
-float eatTimer = 0.0f;     // Countdown für die Schnapp-/Kau-Animation nach dem Fressen
-
-// Zustand der Strömung für das Seegras
-float currentPhase = 0.0;
+// Instanzen unserer Klassen
+Seaweed seaweed;
+Fish redFish(20.0f, 98.0f, 36.0f, 0xE2EB); // Korallenrot (#E25D5F in RGB565)
+Fish blueFish(200.0f, 65.0f, 29.0f, 0x4E78); // Cyan Fisch
 
 // Luftblasen
 struct Bubble {
@@ -34,22 +29,13 @@ struct Bubble {
 };
 
 Bubble bubbles[4] = {
-  {110, 85, 19.0, 2},
-  {145, 55, 25.0, 4},
-  {190, 110, 22.0, 3},
-  {230, 40, 28.0, 5}
+  {110, 85, 19.0f, 2},
+  {145, 55, 25.0f, 4},
+  {190, 110, 22.0f, 3},
+  {230, 40, 28.0f, 5}
 };
 
-// Futterteilchen als ASCII-Zeichen
-// type: 0 = '.', 1 = 'o', 2 = '*', 3 = '+'
-struct Food {
-  float x;
-  float y;
-  float speed;
-  uint8_t type;
-  bool active;
-};
-
+// Futter-Vorrat
 const int MAX_FOOD = 16;
 Food pellets[MAX_FOOD];
 
@@ -62,7 +48,6 @@ void spawnFood(float x, float y) {
       pellets[i].x = constrain(x, 16.0f, 304.0f);
       pellets[i].y = y;
       pellets[i].type = random(0, 4);
-      // Pellets ('o') sinken etwas schneller als Flocken ('*', '+', '.')
       pellets[i].speed = (pellets[i].type == 1) ? random(24, 31) : random(16, 24);
       pellets[i].active = true;
       return;
@@ -78,92 +63,20 @@ void handleButtons() {
 
   if (now - lastPressTime > 120) {
     if (lastBtn0 == HIGH && btn0 == LOW) {
-      spawnFood(random(30, 290), 6.0);
+      spawnFood(random(30, 290), 6.0f);
       lastPressTime = now;
     }
     if (lastBtn14 == HIGH && btn14 == LOW) {
       float centerX = random(50, 270);
-      spawnFood(centerX - 16.0, 6.0);
-      spawnFood(centerX, 2.0);
-      spawnFood(centerX + 16.0, 8.0);
+      spawnFood(centerX - 16.0f, 6.0f);
+      spawnFood(centerX, 2.0f);
+      spawnFood(centerX + 16.0f, 8.0f);
       lastPressTime = now;
     }
   }
 
   lastBtn0 = btn0;
   lastBtn14 = btn14;
-}
-
-// Berechnet die individuelle Y-Höhe für jedes der 7 Zeichen (index 0..6)
-int getCharY(int baseY, float phase, int index, int direction) {
-  if (direction == 1) {
-    float amplitude = 1.6 + (6 - index) * 0.45;
-    return baseY + (int)(sin(phase + index * 0.75) * amplitude);
-  } else {
-    float amplitude = 1.6 + index * 0.45;
-    return baseY + (int)(sin(phase - index * 0.75) * amplitude);
-  }
-}
-
-// Zeichnet den ASCII-Fisch (><(((o>) inkl. offenem/geschlossenem Maul in #E25D5F
-void drawWigglingFish(int x, int baseY, int direction, float phase, bool mouthOpen) {
-  const char* charsRight[7] = {">", "<", "(", "(", "(", "o", mouthOpen ? "<" : ">"};
-  const char* charsLeft[7]  = {mouthOpen ? ">" : "<", "o", ")", ")", ")", ">", "<"};
-  const char** chars = (direction == 1) ? charsRight : charsLeft;
-
-  int offsetRight[7] = {0, 11, 22, 30, 38, 49, 62};
-  int offsetLeft[7]  = {0, 13, 24, 32, 40, 51, 62};
-  int* offsets = (direction == 1) ? offsetRight : offsetLeft;
-
-  uint16_t fishColor = half.color565(0xE2, 0x5D, 0x5F);
-
-  half.setFreeFont(&FreeSans12pt7b);
-  half.setTextColor(fishColor);
-  half.setTextDatum(MC_DATUM);
-
-  for (int i = 0; i < 7; i++) {
-    int charX = x + offsets[i];
-    if (mouthOpen) {
-      if (direction == 1 && i == 6) charX += 1;
-      if (direction == -1 && i == 0) charX -= 1;
-    }
-
-    int charY = getCharY(baseY, phase, i, direction);
-    half.drawString(chars[i], charX, charY);
-  }
-
-  half.setTextDatum(TL_DATUM);
-}
-
-// Zeichnet langsam wiegendes Seegras aus gestapelten ASCII-Klammern '(' und ')'
-void drawSeaweed(int offsetX, float phase) {
-  int baseX[] = {24, 72, 130, 188, 245, 294};
-  int segments[] = {4, 3, 5, 4, 3, 5};
-
-  half.setFreeFont(&FreeSans9pt7b);
-  half.setTextColor(TFT_GREEN);
-  half.setTextDatum(MC_DATUM);
-
-  for (int i = 0; i < 6; i++) {
-    float stalkPhase = phase - baseX[i] * 0.025f;
-
-    for (int s = 0; s < segments[i]; s++) {
-      float wave = sin(stalkPhase - s * 0.65f) * 0.75f +
-                   sin(stalkPhase * 0.45f - s * 0.35f) * 0.25f;
-
-      float swayX = wave * (1.2f + s * 1.6f);
-
-      const char* ch = (s % 2 == 0) ? "(" : ")";
-      float alignX = (s % 2 == 0) ? -1.0f : 1.0f;
-
-      int charX = (int)(baseX[i] + swayX + alignX) + offsetX;
-      int charY = 161 - s * 12;
-
-      half.drawString(ch, charX, charY);
-    }
-  }
-
-  half.setTextDatum(TL_DATUM);
 }
 
 // Zeichnet alle aktiven Futterteilchen als ASCII-Zeichen ('.', 'o', '*', '+')
@@ -188,22 +101,23 @@ void drawFood(int offsetX) {
 }
 
 // Zeichnet das gesamte Aquarium um offsetX verschoben in das halbe Sprite
-void drawScene(int offsetX, bool mouthOpen) {
+void drawScene(int offsetX) {
   half.fillSprite(TFT_BLACK);
 
   // 1. Seegras im Hintergrund
-  drawSeaweed(offsetX, currentPhase);
+  seaweed.draw(half, offsetX);
 
   // 2. ASCII-Futterteilchen
   drawFood(offsetX);
 
   // 3. Schlängelnder Fisch
-  drawWigglingFish((int)fishX + offsetX, (int)fishY, dir, wigglePhase, mouthOpen);
+  redFish.draw(half, offsetX);
+  blueFish.draw(half, offsetX);
 
   // 4. Luftblasen in leichtem Cyan / Hellblau
   uint16_t bubbleColor = half.color565(0x8C, 0xEC, 0xFF);
   for (int i = 0; i < 4; i++) {
-    int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06 + i) * 2.2);
+    int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06f + i) * 2.2f);
     half.drawSmoothCircle(wobbleX + offsetX, (int)bubbles[i].y,
                           bubbles[i].radius, bubbleColor, 0x00FFFFFF);
   }
@@ -233,112 +147,38 @@ void loop() {
   unsigned long now = millis();
   if (now - lastFrame < 16) return;
 
-  float dt = (now - lastFrame) / 1000.0;
-  if (dt > 0.1) dt = 0.016;
+  float dt = (now - lastFrame) / 1000.0f;
+  if (dt > 0.1f) dt = 0.016f;
   lastFrame = now;
-
-  // Fress-Timer herunterzählen
-  if (eatTimer > 0.0f) {
-    eatTimer -= dt;
-    if (eatTimer < 0.0f) eatTimer = 0.0f;
-  }
 
   // 1. Futterteilchen absinken lassen (stoppen am Boden bei Y = 162)
   for (int i = 0; i < MAX_FOOD; i++) {
-    if (pellets[i].active && pellets[i].y < 162.0) {
+    if (pellets[i].active && pellets[i].y < 162.0f) {
       pellets[i].y += pellets[i].speed * dt;
-      pellets[i].x += sin(pellets[i].y * 0.12 + i) * 6.0 * dt;
+      pellets[i].x += sin(pellets[i].y * 0.12f + i) * 6.0f * dt;
     }
   }
 
-  // 2. Stabiles Ziel-Tracking über die Körpermitte des Fisches
-  float fishCenterX = fishX + 31.0f;
-  float mouthX = (dir == 1) ? (fishX + 62.0f) : fishX;
+  // 2. Fisch und Seegras aktualisieren
+  redFish.update(dt, pellets, MAX_FOOD);
+  blueFish.update(dt, pellets, MAX_FOOD);
+  seaweed.update(dt);
 
-  if (targetFood != -1 && !pellets[targetFood].active) {
-    targetFood = -1;
-  }
-
-  float currentTargetDistSq = 999999.0f;
-  if (targetFood != -1) {
-    float dx = pellets[targetFood].x - fishCenterX;
-    float dy = pellets[targetFood].y - fishY;
-    currentTargetDistSq = dx * dx + dy * dy;
-  }
-
-  for (int i = 0; i < MAX_FOOD; i++) {
-    if (!pellets[i].active) continue;
-    float dx = pellets[i].x - fishCenterX;
-    float dy = pellets[i].y - fishY;
-    float distSq = dx * dx + dy * dy;
-
-    if (targetFood == -1 || distSq < currentTargetDistSq * 0.45f) {
-      targetFood = i;
-      currentTargetDistSq = distSq;
-    }
-  }
-
-  // 3. Fisch bewegen: gezielt zum eingeloggten Futter oder auf Patrouille
-  if (targetFood != -1) {
-    float dxCenter = pellets[targetFood].x - fishCenterX;
-    float dxMouth  = pellets[targetFood].x - mouthX;
-    float dy       = pellets[targetFood].y - fishY;
-
-    if (dxCenter > 10.0f)       dir = 1;
-    else if (dxCenter < -10.0f) dir = -1;
-
-    float moveSpeedX = (abs(dxMouth) < 12.0f && abs(dy) > 10.0f) ? 10.0f : 52.0f;
-    fishX += dir * moveSpeedX * dt;
-    fishY += constrain(dy * 3.2f, -55.0f, 55.0f) * dt;
-    wigglePhase += 6.0f * dt;
-
-    // Futter fressen und Schnapp-Animation starten
-    if ((abs(dxMouth) < 12.0f || abs(dxCenter) < 13.0f) && abs(dy) < 11.0f) {
-      pellets[targetFood].active = false;
-      targetFood = -1;
-      eatTimer = 0.35f;
-    }
-  } else {
-    fishX += dir * 36.0f * dt;
-    if (fishX > 246.0f) dir = -1;
-    if (fishX < 10.0f)  dir = 1;
-
-    depthPhase += 0.6f * dt;
-    float patrolY = 98.0f + sin(depthPhase) * 42.0f;
-    fishY += (patrolY - fishY) * 3.0f * dt;
-    wigglePhase += 4.0f * dt;
-  }
-
-  fishX = constrain(fishX, 8.0f, 248.0f);
-  fishY = constrain(fishY, 18.0f, 156.0f);
-  currentPhase += 1.3f * dt;
-
-  // 4. Maulzustand bestimmen (erst öffnen beim Annähern, dann zuschnappen & kauen)
-  float updatedMouthX = (dir == 1) ? (fishX + 62.0f) : fishX;
-  bool mouthOpen = false;
-  if (eatTimer > 0.0f) {
-    mouthOpen = ((int)(eatTimer * 14.0f) % 2 == 1);
-  } else if (targetFood != -1 &&
-             abs(pellets[targetFood].x - updatedMouthX) < 22.0f &&
-             abs(pellets[targetFood].y - fishY) < 18.0f) {
-    mouthOpen = true;
-  }
-
-  // 5. Luftblasen bis ganz über den oberen Rand aufsteigen lassen
+  // 3. Luftblasen bis ganz über den oberen Rand aufsteigen lassen
   for (int i = 0; i < 4; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
-      bubbles[i].y = fishY - 4;
-      bubbles[i].x = (dir == 1) ? (fishX + 66) : (fishX - 4);
+      bubbles[i].y = redFish.y - 4;
+      bubbles[i].x = (redFish.dir == 1) ? (redFish.x + 66) : (redFish.x - 4);
       bubbles[i].radius = random(2, 6);
-      bubbles[i].speed = 13.0 + bubbles[i].radius * 3.0;
+      bubbles[i].speed = 13.0f + bubbles[i].radius * 3.0f;
     }
   }
 
-  // 6. Linke und rechte Bildschirmhälfte mit identischem Maulzustand senden
-  drawScene(0, mouthOpen);
+  // 4. Linke und rechte Bildschirmhälfte senden
+  drawScene(0);
   half.pushSprite(0, 0);
 
-  drawScene(-160, mouthOpen);
+  drawScene(-160);
   half.pushSprite(160, 0);
 }
