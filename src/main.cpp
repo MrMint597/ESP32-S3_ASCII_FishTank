@@ -40,8 +40,8 @@ Bubble bubbles[4] = {
   {230, 40, 28.0, 5}
 };
 
-// Futterteilchen mit verschiedenen Formen
-// type: 0 = Punkt, 1 = kleiner Kreis, 2 = größerer Kreis, 3 = kleines *
+// Futterteilchen als ASCII-Zeichen
+// type: 0 = '.', 1 = 'o', 2 = '*', 3 = '+'
 struct Food {
   float x;
   float y;
@@ -55,14 +55,15 @@ Food pellets[MAX_FOOD];
 
 unsigned long lastFrame = 0;
 
-// Erzeugt ein neues Futterteilchen mit zufälliger Form (Punkt, Kreis oder *)
+// Erzeugt ein neues Futterteilchen mit zufälligem ASCII-Zeichen
 void spawnFood(float x, float y) {
   for (int i = 0; i < MAX_FOOD; i++) {
     if (!pellets[i].active) {
       pellets[i].x = constrain(x, 16.0f, 304.0f);
       pellets[i].y = y;
       pellets[i].type = random(0, 4);
-      pellets[i].speed = (pellets[i].type == 2) ? random(24, 31) : random(16, 24);
+      // Pellets ('o') sinken etwas schneller als Flocken ('*', '+', '.')
+      pellets[i].speed = (pellets[i].type == 1) ? random(24, 31) : random(16, 24);
       pellets[i].active = true;
       return;
     }
@@ -122,7 +123,6 @@ void drawWigglingFish(int x, int baseY, int direction, float phase, bool mouthOp
 
   for (int i = 0; i < 7; i++) {
     int charX = x + offsets[i];
-    // Bei offenem Maul 1 Pixel Abstand halten, damit die Spitze nicht das Auge 'o' berührt
     if (mouthOpen) {
       if (direction == 1 && i == 6) charX += 1;
       if (direction == -1 && i == 0) charX -= 1;
@@ -135,35 +135,45 @@ void drawWigglingFish(int x, int baseY, int direction, float phase, bool mouthOp
   half.setTextDatum(TL_DATUM);
 }
 
-// Zeichnet organisch wiegendes Seegras am Boden
+// Zeichnet langsam wiegendes Seegras aus gestapelten ASCII-Klammern '(' und ')'
 void drawSeaweed(int offsetX, float phase) {
   int baseX[] = {24, 72, 130, 188, 245, 294};
   int segments[] = {4, 3, 5, 4, 3, 5};
 
+  half.setFreeFont(&FreeSans9pt7b);
+  half.setTextColor(TFT_GREEN);
+  half.setTextDatum(MC_DATUM);
+
   for (int i = 0; i < 6; i++) {
-    float prevX = baseX[i];
-    float prevY = 167;
-    float stalkPhase = phase - baseX[i] * 0.022;
+    float stalkPhase = phase - baseX[i] * 0.025f;
 
-    for (int s = 1; s <= segments[i]; s++) {
-      float wave = sin(stalkPhase - s * 0.55) * 0.7 + sin(stalkPhase * 0.43 - s * 0.3) * 0.3;
-      float bend = wave * (s * 2.3);
+    for (int s = 0; s < segments[i]; s++) {
+      float wave = sin(stalkPhase - s * 0.65f) * 0.75f +
+                   sin(stalkPhase * 0.45f - s * 0.35f) * 0.25f;
 
-      float nextX = baseX[i] + bend;
-      float nextY = prevY - 10;
+      float swayX = wave * (1.2f + s * 1.6f);
 
-      half.drawWideLine((int)prevX + offsetX, (int)prevY,
-                        (int)nextX + offsetX, (int)nextY,
-                        2.2, TFT_GREEN, 0x00FFFFFF);
-      prevX = nextX;
-      prevY = nextY;
+      const char* ch = (s % 2 == 0) ? "(" : ")";
+      float alignX = (s % 2 == 0) ? -1.0f : 1.0f;
+
+      int charX = (int)(baseX[i] + swayX + alignX) + offsetX;
+      int charY = 161 - s * 12;
+
+      half.drawString(ch, charX, charY);
     }
   }
+
+  half.setTextDatum(TL_DATUM);
 }
 
-// Zeichnet alle aktiven Futterteilchen (Punkte, Kreise in 2 Größen und kleine *)
+// Zeichnet alle aktiven Futterteilchen als ASCII-Zeichen ('.', 'o', '*', '+')
 void drawFood(int offsetX) {
   uint16_t foodColor = half.color565(0xFF, 0xB8, 0x4D);
+  const char* foodChars[4] = {".", "o", "*", "+"};
+
+  half.setFreeFont(&FreeSans9pt7b);
+  half.setTextColor(foodColor);
+  half.setTextDatum(MC_DATUM);
 
   for (int i = 0; i < MAX_FOOD; i++) {
     if (!pellets[i].active) continue;
@@ -171,23 +181,10 @@ void drawFood(int offsetX) {
     int px = (int)pellets[i].x + offsetX;
     int py = (int)pellets[i].y;
 
-    switch (pellets[i].type) {
-      case 0: // Feiner Punkt
-        half.fillCircle(px, py, 1, foodColor);
-        break;
-      case 1: // Kleiner Kreis
-        half.fillCircle(px, py, 2, foodColor);
-        break;
-      case 2: // Etwas größerer Kreis
-        half.fillCircle(px, py, 3, foodColor);
-        break;
-      case 3: // Kleines Sternchen *
-        half.drawLine(px - 2, py - 2, px + 2, py + 2, foodColor);
-        half.drawLine(px - 2, py + 2, px + 2, py - 2, foodColor);
-        half.drawLine(px, py - 3, px, py + 3, foodColor);
-        break;
-    }
+    half.drawString(foodChars[pellets[i].type % 4], px, py);
   }
+
+  half.setTextDatum(TL_DATUM);
 }
 
 // Zeichnet das gesamte Aquarium um offsetX verschoben in das halbe Sprite
@@ -197,17 +194,18 @@ void drawScene(int offsetX, bool mouthOpen) {
   // 1. Seegras im Hintergrund
   drawSeaweed(offsetX, currentPhase);
 
-  // 2. Futterteilchen
+  // 2. ASCII-Futterteilchen
   drawFood(offsetX);
 
   // 3. Schlängelnder Fisch
   drawWigglingFish((int)fishX + offsetX, (int)fishY, dir, wigglePhase, mouthOpen);
 
-  // 4. Luftblasen
+  // 4. Luftblasen in leichtem Cyan / Hellblau
+  uint16_t bubbleColor = half.color565(0x8C, 0xEC, 0xFF);
   for (int i = 0; i < 4; i++) {
     int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06 + i) * 2.2);
     half.drawSmoothCircle(wobbleX + offsetX, (int)bubbles[i].y,
-                          bubbles[i].radius, TFT_WHITE, 0x00FFFFFF);
+                          bubbles[i].radius, bubbleColor, 0x00FFFFFF);
   }
 }
 
@@ -313,7 +311,7 @@ void loop() {
 
   fishX = constrain(fishX, 8.0f, 248.0f);
   fishY = constrain(fishY, 18.0f, 156.0f);
-  currentPhase += 1.4f * dt;
+  currentPhase += 1.3f * dt;
 
   // 4. Maulzustand bestimmen (erst öffnen beim Annähern, dann zuschnappen & kauen)
   float updatedMouthX = (dir == 1) ? (fishX + 62.0f) : fishX;
