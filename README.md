@@ -6,9 +6,16 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 
 ## ✨ Highlights
 
-* **Zwei individuelle Fische:** Ein großer korallenroter Fisch und ein gestreifter Clownfisch (Orange/Weiß) mit animierter Schwimmbewegung, Kau-Animation beim Fressen und intelligenter Futteraufteilung per Bitmaske.
-* **Lebendige Unterwasserwelt:** Wiegendes Seegras, eine leuchtende Seeanemone, eine Geweihkoralle, eine Sand- und Kieselstruktur sowie eine Miesmuschel mit Perle, Luftblasen und Glitzerpartikeln.
-* **Interaktive Steuerung:** Füttern, ans Glas klopfen und Nachtmodus direkt über die beiden Onboard-Tasten (`GPIO 0` und `GPIO 14`).
+- **Zwei individuelle Fische:** Ein großer korallenroter Fisch und ein gestreifter Clownfisch (Orange/Weiß) mit animierter Schwimmbewegung, Kau-Animation beim Fressen und intelligenter Futteraufteilung per Bitmaske.
+- **Lebendige Unterwasserwelt:** Wiegendes Seegras, eine leuchtende Seeanemone, eine Geweihkoralle, eine Sand- und Kieselstruktur sowie eine Miesmuschel mit Perle, Luftblasen und Glitzerpartikeln.
+- **Interaktive Steuerung:** Füttern, ans Glas klopfen und Nachtmodus direkt über die beiden Onboard-Tasten (`GPIO 0` und `GPIO 14`).
+
+---
+
+## 📸 Fotos
+
+![ESP32-S3 ASCII FishTank 1](assets/FishTank1.jpg)
+![ESP32-S3 ASCII FishTank 2](assets/FishTank2.jpg)
 
 ---
 
@@ -29,11 +36,11 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 
 ## 🛠️ Hardware & Pin-Belegung
 
-* **Board:** LILYGO T-Display-S3 (ESP32-S3, 320 × 170 px ST7789 TFT über 8-Bit-Parallelbus)
-* **Taster 1 (BOOT):** `GPIO 0` (`INPUT_PULLUP`)
-* **Taster 2 (User):** `GPIO 14` (`INPUT_PULLUP`)
-* **Display Power-Pin:** `GPIO 15` (`HIGH`)
-* **Display Backlight (PWM):** `GPIO 38` (`0–255` für Tag-/Nacht-Dimmung)
+- **Board:** LILYGO T-Display-S3 (ESP32-S3, 320 × 170 px ST7789 TFT über 8-Bit-Parallelbus)
+- **Taster 1 (BOOT):** `GPIO 0` (`INPUT_PULLUP`)
+- **Taster 2 (User):** `GPIO 14` (`INPUT_PULLUP`)
+- **Display Power-Pin:** `GPIO 15` (`HIGH`)
+- **Display Backlight (PWM):** `GPIO 38` (`0–255` für Tag-/Nacht-Dimmung)
 
 ---
 
@@ -42,14 +49,27 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 ```text
 FishTank/
 ├── platformio.ini       # Board-Konfiguration & TFT_eSPI Build-Flags
+├── assets/
+│   ├── FishTank1.jpg    # Foto 1
+│   └── FishTank2.jpg    # Foto 2
 └── src/
     ├── main.cpp         # Hauptschleife (~60 FPS), Tastenlogik, Nachtmodus & Half-Sprite-Rendering
     ├── Fish.h / .cpp    # Fisch-Klasse (Bewegung, Farbmuster, Futtersuche, Fresskoma, Anemonen-Kuscheln)
     ├── Seaweed.h / .cpp # Animierte Seegras-Halme mit Sinus-Strömung
     └── Decor.h / .cpp   # Meeresboden (_, ., ,), Seeanemone, Geweihkoralle & Miesmuschel inkl. Glitzer
+```
 
 ---
 
-## Fotos
-![ESP32-S3 ASCII FishTank1](assets/FishTank1.jpg)
-![ESP32-S3 ASCII FishTank2](assets/FishTank2.jpg)
+## ⚙️ Technische Besonderheiten
+
+- **Split-Screen Half-Sprite-Rendering:** Um das 32.768-Pixel-Limit des 8-Bit-Parallelbusses bei 16-Bit-Farbtiefe (`320 × 170 = 54.400 Pixel`) zu umgehen und Tearing auf der rechten Displayhälfte zu verhindern, wird die Szene pro Frame in ein halbes Sprite (`160 × 170 px`) gezeichnet und in zwei Schritten (`offsetX = 0` und `offsetX = -160`) ans Display gesendet.
+- **Vektor-Fonts statt Bitmap-Blöcken:** Alle ASCII-Elemente werden mit den skalierten FreeFonts `&FreeSans12pt7b` (großer Fisch) und `&FreeSans9pt7b` (Clownfisch, Pflanzen, Futter und Deko) gezeichnet.
+- **Koordinierte Futtersuche:** Über eine 16-Bit-Bitmaske (`claimedMask`) teilen die Fische fallende Futterkörner untereinander auf, sodass sie nicht beide blind dasselbe Teilchen verfolgen.
+
+---
+
+## 🚀 Installation & Build (VS Code + PlatformIO)
+
+1. Repository klonen und den Projektordner in **VS Code** mit installierter **PlatformIO IDE**-Erweiterung öffnen.
+2. Sicherstellen, dass in der `platformio.ini` die Bibliothek `bodmer/TFT_eSPI` eingebunden und `Setup206_LilyGo
