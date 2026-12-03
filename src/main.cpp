@@ -17,8 +17,12 @@ unsigned long lastPressTime = 0;
 
 // Instanzen unserer Klassen
 Seaweed seaweed;
-Fish redFish(20.0f, 98.0f, 36.0f, 0xE2EB); // Korallenrot (#E25D5F in RGB565)
-Fish blueFish(200.0f, 65.0f, 29.0f, 0x4E78); // Cyan Fisch
+
+const int NUM_FISH = 2;
+Fish fishes[NUM_FISH] = {
+  Fish(20.0f, 98.0f, 36.0f, 0xE2EB, false), // Großer korallenroter Fisch
+  Fish(210.0f, 68.0f, 30.0f, 0x4E78, true)  // Kleiner türkiser Fisch
+};
 
 // Luftblasen
 struct Bubble {
@@ -28,11 +32,12 @@ struct Bubble {
   int radius;
 };
 
-Bubble bubbles[4] = {
+Bubble bubbles[5] = {
   {110, 85, 19.0f, 2},
   {145, 55, 25.0f, 4},
   {190, 110, 22.0f, 3},
-  {230, 40, 28.0f, 5}
+  {230, 40, 28.0f, 5},
+  {75, 130, 21.0f, 2}
 };
 
 // Futter-Vorrat
@@ -110,13 +115,14 @@ void drawScene(int offsetX) {
   // 2. ASCII-Futterteilchen
   drawFood(offsetX);
 
-  // 3. Schlängelnder Fisch
-  redFish.draw(half, offsetX);
-  blueFish.draw(half, offsetX);
+  // 3. Beide Fische zeichnen
+  for (int i = 0; i < NUM_FISH; i++) {
+    fishes[i].draw(half, offsetX);
+  }
 
   // 4. Luftblasen in leichtem Cyan / Hellblau
   uint16_t bubbleColor = half.color565(0x8C, 0xEC, 0xFF);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 5; i++) {
     int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06f + i) * 2.2f);
     half.drawSmoothCircle(wobbleX + offsetX, (int)bubbles[i].y,
                           bubbles[i].radius, bubbleColor, 0x00FFFFFF);
@@ -130,6 +136,8 @@ void setup() {
   pinMode(BTN_SINGLE_FEED, INPUT_PULLUP);
   pinMode(BTN_MULTI_FEED, INPUT_PULLUP);
 
+  randomSeed(esp_random());
+
   for (int i = 0; i < MAX_FOOD; i++) {
     pellets[i].active = false;
   }
@@ -138,6 +146,10 @@ void setup() {
   tft.setRotation(3);
 
   half.createSprite(160, 170);
+
+  // Kleinen Fisch direkt zum Start nach links schwimmen lassen
+  fishes[1].dir = -1;
+
   lastFrame = millis();
 }
 
@@ -159,18 +171,20 @@ void loop() {
     }
   }
 
-  // 2. Fisch und Seegras aktualisieren
-  redFish.update(dt, pellets, MAX_FOOD);
-  blueFish.update(dt, pellets, MAX_FOOD);
+  // 2. Beide Fische und das Seegras aktualisieren
+  fishes[0].update(dt, pellets, MAX_FOOD);
+  fishes[1].update(dt, pellets, MAX_FOOD, fishes[0].getTargetFood());
   seaweed.update(dt);
 
-  // 3. Luftblasen bis ganz über den oberen Rand aufsteigen lassen
-  for (int i = 0; i < 4; i++) {
+  // 3. Luftblasen abwechselnd direkt vor dem Maul beider Fische starten lassen
+  for (int i = 0; i < 5; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
-      bubbles[i].y = redFish.y - 4;
-      bubbles[i].x = (redFish.dir == 1) ? (redFish.x + 66) : (redFish.x - 4);
-      bubbles[i].radius = random(2, 6);
+      int fIdx = random(0, NUM_FISH);
+      bubbles[i].y = fishes[fIdx].y - 4.0f;
+      bubbles[i].x = fishes[fIdx].getMouthX() + (fishes[fIdx].dir * 4.0f);
+      // Der kleine Fisch pustet eher feine Bläschen (Radius 2–3), der große 2–5
+      bubbles[i].radius = fishes[fIdx].small ? random(2, 4) : random(2, 6);
       bubbles[i].speed = 13.0f + bubbles[i].radius * 3.0f;
     }
   }

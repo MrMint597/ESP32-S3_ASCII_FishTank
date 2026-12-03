@@ -1,12 +1,14 @@
 #include "Fish.h"
 
-Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor) {
+Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall) {
   x = startX;
   y = startY;
   baseY = startY;
   speed = swimSpeed;
   color = fishColor;
+  small = isSmall;
 
+  width = small ? 46.0f : 62.0f;
   dir = 1;
   wigglePhase = 0.0f;
   depthPhase = 0.0f;
@@ -15,26 +17,30 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor) {
   mouthOpen = false;
 }
 
+float Fish::getMouthX() const {
+  return (dir == 1) ? (x + width) : x;
+}
+
 int Fish::getCharY(int currentBaseY, float phase, int index, int direction) {
+  float scale = small ? 0.75f : 1.0f;
   if (direction == 1) {
-    float amplitude = 1.6f + (6 - index) * 0.45f;
+    float amplitude = (1.6f + (6 - index) * 0.45f) * scale;
     return currentBaseY + (int)(sin(phase + index * 0.75f) * amplitude);
   } else {
-    float amplitude = 1.6f + index * 0.45f;
+    float amplitude = (1.6f + index * 0.45f) * scale;
     return currentBaseY + (int)(sin(phase - index * 0.75f) * amplitude);
   }
 }
 
-void Fish::update(float dt, Food pellets[], int maxFood) {
-  // Fress-Timer herunterzählen
+void Fish::update(float dt, Food pellets[], int maxFood, int reservedFood) {
   if (eatTimer > 0.0f) {
     eatTimer -= dt;
     if (eatTimer < 0.0f) eatTimer = 0.0f;
   }
 
-  // Stabiles Ziel-Tracking über die Körpermitte des Fisches
-  float fishCenterX = x + 31.0f;
-  float mouthX = (dir == 1) ? (x + 62.0f) : x;
+  float centerOffset = width * 0.5f;
+  float fishCenterX = x + centerOffset;
+  float mouthX = getMouthX();
 
   if (targetFood != -1 && !pellets[targetFood].active) {
     targetFood = -1;
@@ -47,8 +53,9 @@ void Fish::update(float dt, Food pellets[], int maxFood) {
     currentTargetDistSq = dx * dx + dy * dy;
   }
 
+  // 1. Zuerst Futter suchen, das nicht schon vom anderen Fisch anvisiert wird
   for (int i = 0; i < maxFood; i++) {
-    if (!pellets[i].active) continue;
+    if (!pellets[i].active || i == reservedFood) continue;
     float dx = pellets[i].x - fishCenterX;
     float dy = pellets[i].y - y;
     float distSq = dx * dx + dy * dy;
@@ -59,7 +66,12 @@ void Fish::update(float dt, Food pellets[], int maxFood) {
     }
   }
 
-  // Fisch bewegen: gezielt zum eingeloggten Futter oder auf Patrouille
+  // 2. Fallback: Wenn nur 1 Korn da ist, darf es gemeinsam verfolgt werden
+  if (targetFood == -1 && reservedFood != -1 && pellets[reservedFood].active) {
+    targetFood = reservedFood;
+  }
+
+  // 3. Schwimmbewegung ausführen
   if (targetFood != -1) {
     float dxCenter = pellets[targetFood].x - fishCenterX;
     float dxMouth  = pellets[targetFood].x - mouthX;
@@ -73,28 +85,29 @@ void Fish::update(float dt, Food pellets[], int maxFood) {
     y += constrain(dy * 3.2f, -55.0f, 55.0f) * dt;
     wigglePhase += 6.0f * dt;
 
-    // Futter fressen und Schnapp-Animation starten
-    if ((abs(dxMouth) < 12.0f || abs(dxCenter) < 13.0f) && abs(dy) < 11.0f) {
+    float biteRange = small ? 10.0f : 12.0f;
+    if ((abs(dxMouth) < biteRange || abs(dxCenter) < (biteRange + 1.0f)) && abs(dy) < 11.0f) {
       pellets[targetFood].active = false;
       targetFood = -1;
       eatTimer = 0.35f;
     }
   } else {
+    float maxTurnX = 308.0f - width;
     x += dir * speed * dt;
-    if (x > 246.0f) dir = -1;
-    if (x < 10.0f)  dir = 1;
+    if (x > maxTurnX) dir = -1;
+    if (x < 10.0f)    dir = 1;
 
-    depthPhase += 0.6f * dt;
-    float patrolY = baseY + sin(depthPhase) * 42.0f;
+    depthPhase += (small ? 0.75f : 0.6f) * dt;
+    float patrolY = baseY + sin(depthPhase) * (small ? 36.0f : 42.0f);
     y += (patrolY - y) * 3.0f * dt;
-    wigglePhase += 4.0f * dt;
+    wigglePhase += (small ? 4.8f : 4.0f) * dt;
   }
 
-  x = constrain(x, 8.0f, 248.0f);
+  x = constrain(x, 8.0f, 310.0f - width);
   y = constrain(y, 18.0f, 156.0f);
 
-  // Maulzustand bestimmen (erst öffnen beim Annähern, dann zuschnappen & kauen)
-  float updatedMouthX = (dir == 1) ? (x + 62.0f) : x;
+  // 4. Maulzustand bestimmen
+  float updatedMouthX = getMouthX();
   mouthOpen = false;
   if (eatTimer > 0.0f) {
     mouthOpen = ((int)(eatTimer * 14.0f) % 2 == 1);
@@ -110,11 +123,17 @@ void Fish::draw(TFT_eSprite &sprite, int offsetX) {
   const char* charsLeft[7]  = {mouthOpen ? ">" : "<", "o", ")", ")", ")", ">", "<"};
   const char** chars = (dir == 1) ? charsRight : charsLeft;
 
-  int offsetRight[7] = {0, 11, 22, 30, 38, 49, 62};
-  int offsetLeft[7]  = {0, 13, 24, 32, 40, 51, 62};
-  int* offsets = (dir == 1) ? offsetRight : offsetLeft;
+  // Zeichenabstände passend zur gewählten Schriftgröße
+  const int bigRight[7]   = {0, 11, 22, 30, 38, 49, 62};
+  const int bigLeft[7]    = {0, 13, 24, 32, 40, 51, 62};
+  const int smallRight[7] = {0, 8, 16, 22, 28, 36, 46};
+  const int smallLeft[7]  = {0, 10, 18, 24, 30, 38, 46};
 
-  sprite.setFreeFont(&FreeSans12pt7b);
+  const int* offsets = small
+    ? ((dir == 1) ? smallRight : smallLeft)
+    : ((dir == 1) ? bigRight   : bigLeft);
+
+  sprite.setFreeFont(small ? &FreeSans9pt7b : &FreeSans12pt7b);
   sprite.setTextColor(color);
   sprite.setTextDatum(MC_DATUM);
 
