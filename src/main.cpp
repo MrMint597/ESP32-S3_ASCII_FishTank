@@ -14,7 +14,7 @@ float depthPhase = 0.0;    // Steuert das Auf- und Abtauchen im Becken
 // Zustand der Strömung für das Seegras
 float currentPhase = 0.0;
 
-// Struktur und Array für Luftblasen (speed ist jetzt in Pixeln pro Sekunde angegeben)
+// Struktur und Array für Luftblasen (speed in Pixeln pro Sekunde)
 struct Bubble {
   float x;
   float y;
@@ -44,50 +44,31 @@ int getCharY(int baseY, float phase, int index, int direction) {
   }
 }
 
-// Zeichnet den proportionierten ASCII-Fisch (><(((o>) mit Schlängelbewegung (72 px breit)
+// Zeichnet den proportionierten ASCII-Fisch (><(((o>) mit größerem Auge (75 px breit)
 void drawWigglingFish(int x, int baseY, int direction, float phase) {
-  uint32_t color = TFT_CYAN;
-  uint32_t transparentBg = 0x00FFFFFF;
-  float stroke = 1.7;
+  // Zeichenfolge je nach Schwimmrichtung
+  const char* charsRight[7] = {">", "<", "(", "(", "(", "o", ">"};
+  const char* charsLeft[7]  = {"<", "o", ")", ")", ")", ">", "<"};
+  const char** chars = (direction == 1) ? charsRight : charsLeft;
 
-  int y[7];
+  // Abstände der einzelnen Zeichen in Pixeln (für o und > etwas mehr Platz)
+  int offsetRight[7] = {0, 11, 22, 30, 38, 49, 62};
+  int offsetLeft[7]  = {0, 13, 24, 32, 40, 51, 62};
+  int* offsets = (direction == 1) ? offsetRight : offsetLeft;
+
+  uint16_t fishColor = half.color565(0xE2, 0x5D, 0x5F);
+
+  half.setFreeFont(&FreeSans12pt7b); // Alternativ: &FreeMono12pt7b
+  half.setTextColor(fishColor);       // Ohne 2. Farbe = transparenter Hintergrund!
+  half.setTextDatum(MC_DATUM);       // Zeichen mittig auf (x, y[i]) zentrieren
+
   for (int i = 0; i < 7; i++) {
-    y[i] = getCharY(baseY, phase, i, direction);
+    int charY = getCharY(baseY, phase, i, direction);
+    half.drawString(chars[i], x + offsets[i], charY);
   }
 
-  if (direction == 1) {
-    // Schwimmt nach rechts: > < ( ( ( o >
-    half.drawWideLine(x + 2, y[0] - 5, x + 9, y[0], stroke, color, transparentBg);
-    half.drawWideLine(x + 2, y[0] + 5, x + 9, y[0], stroke, color, transparentBg);
-
-    half.drawWideLine(x + 18, y[1] - 5, x + 11, y[1], stroke, color, transparentBg);
-    half.drawWideLine(x + 18, y[1] + 5, x + 11, y[1], stroke, color, transparentBg);
-
-    half.drawSmoothArc(x + 34, y[2], 12, 11, 30, 150, color, transparentBg, true);
-    half.drawSmoothArc(x + 43, y[3], 12, 11, 30, 150, color, transparentBg, true);
-    half.drawSmoothArc(x + 52, y[4], 12, 11, 30, 150, color, transparentBg, true);
-
-    half.drawSmoothCircle(x + 54, y[5], 4, color, transparentBg);
-
-    half.drawWideLine(x + 63, y[6] - 5, x + 71, y[6], stroke, color, transparentBg);
-    half.drawWideLine(x + 63, y[6] + 5, x + 71, y[6], stroke, color, transparentBg);
-  } else {
-    // Schwimmt nach links: < o ) ) ) > <
-    half.drawWideLine(x + 9, y[0] - 5, x + 1, y[0], stroke, color, transparentBg);
-    half.drawWideLine(x + 9, y[0] + 5, x + 1, y[0], stroke, color, transparentBg);
-
-    half.drawSmoothCircle(x + 18, y[1], 4, color, transparentBg);
-
-    half.drawSmoothArc(x + 20, y[2], 12, 11, 210, 330, color, transparentBg, true);
-    half.drawSmoothArc(x + 29, y[3], 12, 11, 210, 330, color, transparentBg, true);
-    half.drawSmoothArc(x + 38, y[4], 12, 11, 210, 330, color, transparentBg, true);
-
-    half.drawWideLine(x + 54, y[5] - 5, x + 61, y[5], stroke, color, transparentBg);
-    half.drawWideLine(x + 54, y[5] + 5, x + 61, y[5], stroke, color, transparentBg);
-
-    half.drawWideLine(x + 70, y[6] - 5, x + 63, y[6], stroke, color, transparentBg);
-    half.drawWideLine(x + 70, y[6] + 5, x + 63, y[6], stroke, color, transparentBg);
-  }
+  // Ausrichtung für die restliche Szene (Wellen) zurücksetzen
+  half.setTextDatum(TL_DATUM);
 }
 
 // Zeichnet organisch wiegendes Seegras am Boden
@@ -119,6 +100,7 @@ void drawSeaweed(int offsetX, float phase) {
 // Zeichnet das gesamte Aquarium um offsetX verschoben in das halbe Sprite
 void drawScene(int offsetX, int currentFishY) {
   half.fillSprite(TFT_BLACK);
+  half.setTextDatum(TL_DATUM);
 
   // 1. Wasseroberfläche über die gesamten 320 Pixel
   half.setTextFont(4);
@@ -149,22 +131,20 @@ void setup() {
   tft.setRotation(3);
 
   half.createSprite(160, 170);
-  lastFrame = millis(); // Startzeitpunkt sauber setzen, damit Bild 1 nicht springt
+  lastFrame = millis();
 }
 
 void loop() {
   unsigned long now = millis();
-  // 16 ms pro Bild entspricht ca. 60 FPS
   if (now - lastFrame < 16) return;
 
-  // Vergangene Zeit seit dem letzten Bild in Sekunden (Delta-Time)
   float dt = (now - lastFrame) / 1000.0;
-  if (dt > 0.1) dt = 0.016; // Sicherheitsgrenze gegen große Sprünge
+  if (dt > 0.1) dt = 0.016;
   lastFrame = now;
 
-  // 1. Fisch mit 36 Pixeln pro Sekunde bewegen
+  // 1. Fisch mit 36 Pixeln pro Sekunde bewegen (Breite = 75 px -> dreht bei 235 um)
   fishX += dir * 36.0 * dt;
-  if (fishX > 238.0) dir = -1;
+  if (fishX > 235.0) dir = -1;
   if (fishX < 10.0)  dir = 1;
 
   // 2. Phasen zeitabhängig weiterschalten
@@ -179,7 +159,7 @@ void loop() {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < 28) {
       bubbles[i].y = currentFishY - 4;
-      bubbles[i].x = (dir == 1) ? ((int)fishX + 74) : ((int)fishX - 4);
+      bubbles[i].x = (dir == 1) ? ((int)fishX + 77) : ((int)fishX - 4);
       bubbles[i].radius = random(2, 6);
       bubbles[i].speed = 13.0 + bubbles[i].radius * 3.0;
     }
