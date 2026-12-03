@@ -15,8 +15,8 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 ## 📸 Fotos
 
 <p>
-  <img src="assets/FishTank1.jpg" width="48%" alt="ESP32-S3 ASCII FishTank 1" />
-  <img src="assets/FishTank2.jpg" width="48%" alt="ESP32-S3 ASCII FishTank 2" />
+  <img src="assets/FishTank1.png" width="48%" alt="ESP32-S3 ASCII FishTank 1" />
+  <img src="assets/FishTank2.png" width="48%" alt="ESP32-S3 ASCII FishTank 2" />
 </p>
 
 ---
