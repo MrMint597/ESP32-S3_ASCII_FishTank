@@ -20,19 +20,22 @@ public:
   float baseY;             // Mittlere Schwimmtiefe
   uint16_t charColors[7];  // Eigene Farbe für jedes der 7 ASCII-Zeichen
   bool small;              // true = kleine Variante (FreeSans9pt7b)
+  bool isClownfish;        // true = kuschelt gelegentlich mit der Seeanemone
 
   // Konstruktor 1: Einfarbiger Fisch
   Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall = false);
 
-  // Konstruktor 2: Gestreifter Fisch (z. B. Clownfisch)
+  // Konstruktor 2: Gestreifter Fisch (Clownfisch)
   Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall = false);
 
-  void update(float dt, Food pellets[], int maxFood, uint16_t claimedMask = 0);
+  void update(float dt, Food pellets[], int maxFood, uint16_t claimedMask = 0, bool isNightMode = false);
   void draw(TFT_eSprite &sprite, int offsetX);
+  void startle(float shelterX);
 
   float getMouthX() const;
   int getTargetFood() const { return targetFood; }
   bool isOverfed() const { return overfedTimer > 0.0f; }
+  bool isStartled() const { return startleTimer > 0.0f; }
 
 private:
   float width;             // Gesamtbreite in Pixeln (62 px normal, 46 px klein)
@@ -42,10 +45,20 @@ private:
   float eatTimer;          // Countdown für die Kau-Animation
   bool mouthOpen;          // Aktueller Maulzustand (< oder >)
 
-  int eatenCount;          // Aktuelle Menge im Magen
-  int maxCapacity;         // Grenze bis zum Überfressen (3 klein, 6 groß)
-  float digestTimer;       // Timer zum schrittweisen Verdauen
-  float overfedTimer;      // Countdown für das Treiben an der Wasseroberfläche
+  // Sättigung & Fresskoma
+  int eatenCount;
+  int maxCapacity;
+  float digestTimer;
+  float overfedTimer;
+
+  // Erschrecken (Ans Glas klopfen)
+  float startleTimer;
+  float shelterTargetX;
+
+  // Anemonen-Kuscheln (nur Clownfisch)
+  float anemoneTimer;
+  float anemoneCooldown;
+  float anemonePhase;
 
   int getCharY(int currentBaseY, float phase, int index, int direction);
 };
