@@ -15,27 +15,31 @@ class Fish {
 public:
   float x;
   float y;
-  int dir;               // 1 = rechts, -1 = links
-  float speed;           // Normale Schwimmgeschwindigkeit in px/s
-  float baseY;           // Mittlere Schwimmtiefe
-  uint16_t color;        // Farbe in RGB565
-  bool small;            // true = kleine Variante (FreeSans9pt7b)
+  int dir;                 // 1 = rechts, -1 = links
+  float speed;             // Normale Schwimmgeschwindigkeit in px/s
+  float baseY;             // Mittlere Schwimmtiefe
+  uint16_t charColors[7];  // Eigene Farbe für jedes der 7 ASCII-Zeichen
+  bool small;              // true = kleine Variante (FreeSans9pt7b)
 
+  // Konstruktor 1: Einfarbiger Fisch
   Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall = false);
 
-  void update(float dt, Food pellets[], int maxFood, int reservedFood = -1);
+  // Konstruktor 2: Gestreifter Fisch (z. B. Clownfisch)
+  Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall = false);
+
+  void update(float dt, Food pellets[], int maxFood, uint16_t claimedMask = 0);
   void draw(TFT_eSprite &sprite, int offsetX);
 
   float getMouthX() const;
   int getTargetFood() const { return targetFood; }
 
 private:
-  float width;           // Gesamtbreite in Pixeln (62 px normal, 46 px klein)
+  float width;             // Gesamtbreite in Pixeln (62 px normal, 46 px klein)
   float wigglePhase;
   float depthPhase;
-  int targetFood;        // Index des anvisierten Futterkorns (-1 = keins)
-  float eatTimer;        // Countdown für die Kau-Animation
-  bool mouthOpen;        // Aktueller Maulzustand (< oder >)
+  int targetFood;          // Index des anvisierten Futterkorns (-1 = keins)
+  float eatTimer;          // Countdown für die Kau-Animation
+  bool mouthOpen;          // Aktueller Maulzustand (< oder >)
 
   int getCharY(int currentBaseY, float phase, int index, int direction);
 };

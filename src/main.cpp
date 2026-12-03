@@ -2,10 +2,16 @@
 #include <TFT_eSPI.h>
 #include "Fish.h"
 #include "Seaweed.h"
+#include "Decor.h"
 
 TFT_eSPI tft = TFT_eSPI();
 // Halbe Bildschirmbreite (160 x 170 px) verhindert den Bus-Überlauf rechts
 TFT_eSprite half = TFT_eSprite(&tft);
+
+// Hilfsfunktion für RGB565-Farben bei globalen Instanzen
+constexpr uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
+  return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+}
 
 // Pin-Belegung der beiden Onboard-Tasten des LILYGO T-Display-S3
 const int BTN_SINGLE_FEED = 0;   // BOOT-Taste: 1 Futterteilchen
@@ -17,11 +23,13 @@ unsigned long lastPressTime = 0;
 
 // Instanzen unserer Klassen
 Seaweed seaweed;
+Decor decor;
 
-const int NUM_FISH = 2;
+const int NUM_FISH = 3;
 Fish fishes[NUM_FISH] = {
-  Fish(20.0f, 98.0f, 36.0f, 0xE2EB, false), // Großer korallenroter Fisch
-  Fish(210.0f, 68.0f, 30.0f, 0x4E78, true)  // Kleiner türkiser Fisch
+  Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),             // Großer korallenroter Fisch
+  Fish(115.0f, 118.0f, 32.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true), // Kleiner Clownfisch (Orange/Weiß)
+  Fish(220.0f, 64.0f, 29.0f, rgb565(0x4E, 0xCD, 0xC4), true)              // Kleiner türkiser Fisch
 };
 
 // Luftblasen
@@ -109,18 +117,21 @@ void drawFood(int offsetX) {
 void drawScene(int offsetX) {
   half.fillSprite(TFT_BLACK);
 
-  // 1. Seegras im Hintergrund
+  // 1. Bodendeko (Sand, Kiesel, Anemone, Muschel, Koralle) ganz hinten
+  decor.draw(half, offsetX);
+
+  // 2. Wiegendes Seegras
   seaweed.draw(half, offsetX);
 
-  // 2. ASCII-Futterteilchen
+  // 3. ASCII-Futterteilchen
   drawFood(offsetX);
 
-  // 3. Beide Fische zeichnen
+  // 4. Alle Fische zeichnen
   for (int i = 0; i < NUM_FISH; i++) {
     fishes[i].draw(half, offsetX);
   }
 
-  // 4. Luftblasen in leichtem Cyan / Hellblau
+  // 5. Luftblasen in leichtem Cyan / Hellblau
   uint16_t bubbleColor = half.color565(0x8C, 0xEC, 0xFF);
   for (int i = 0; i < 5; i++) {
     int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06f + i) * 2.2f);
@@ -147,8 +158,8 @@ void setup() {
 
   half.createSprite(160, 170);
 
-  // Kleinen Fisch direkt zum Start nach links schwimmen lassen
-  fishes[1].dir = -1;
+  // Türkisen Fisch direkt zum Start nach links schwimmen lassen
+  fishes[2].dir = -1;
 
   lastFrame = millis();
 }
@@ -163,33 +174,41 @@ void loop() {
   if (dt > 0.1f) dt = 0.016f;
   lastFrame = now;
 
-  // 1. Futterteilchen absinken lassen (stoppen am Boden bei Y = 162)
+  // 1. Futterteilchen absinken lassen (stoppen am Boden bei Y = 160)
   for (int i = 0; i < MAX_FOOD; i++) {
-    if (pellets[i].active && pellets[i].y < 162.0f) {
+    if (pellets[i].active && pellets[i].y < 160.0f) {
       pellets[i].y += pellets[i].speed * dt;
       pellets[i].x += sin(pellets[i].y * 0.12f + i) * 6.0f * dt;
     }
   }
 
-  // 2. Beide Fische und das Seegras aktualisieren
-  fishes[0].update(dt, pellets, MAX_FOOD);
-  fishes[1].update(dt, pellets, MAX_FOOD, fishes[0].getTargetFood());
-  seaweed.update(dt);
+  // 2. Alle Fische aktualisieren und Futterziele untereinander aufteilen
+  uint16_t claimedMask = 0;
+  for (int i = 0; i < NUM_FISH; i++) {
+    fishes[i].update(dt, pellets, MAX_FOOD, claimedMask);
+    int target = fishes[i].getTargetFood();
+    if (target != -1) {
+      claimedMask |= (1 << target);
+    }
+  }
 
-  // 3. Luftblasen abwechselnd direkt vor dem Maul beider Fische starten lassen
+  // 3. Seegras und Bodendeko aktualisieren
+  seaweed.update(dt);
+  decor.update(dt);
+
+  // 4. Luftblasen abwechselnd direkt vor dem Maul der Fische starten lassen
   for (int i = 0; i < 5; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
       int fIdx = random(0, NUM_FISH);
       bubbles[i].y = fishes[fIdx].y - 4.0f;
       bubbles[i].x = fishes[fIdx].getMouthX() + (fishes[fIdx].dir * 4.0f);
-      // Der kleine Fisch pustet eher feine Bläschen (Radius 2–3), der große 2–5
       bubbles[i].radius = fishes[fIdx].small ? random(2, 4) : random(2, 6);
       bubbles[i].speed = 13.0f + bubbles[i].radius * 3.0f;
     }
   }
 
-  // 4. Linke und rechte Bildschirmhälfte senden
+  // 5. Linke und rechte Bildschirmhälfte senden
   drawScene(0);
   half.pushSprite(0, 0);
 

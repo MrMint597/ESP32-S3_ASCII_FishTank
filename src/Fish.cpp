@@ -5,8 +5,11 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool
   y = startY;
   baseY = startY;
   speed = swimSpeed;
-  color = fishColor;
   small = isSmall;
+
+  for (int i = 0; i < 7; i++) {
+    charColors[i] = fishColor;
+  }
 
   width = small ? 46.0f : 62.0f;
   dir = 1;
@@ -15,6 +18,14 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool
   targetFood = -1;
   eatTimer = 0.0f;
   mouthOpen = false;
+}
+
+Fish::Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall)
+  : Fish(startX, startY, swimSpeed, mainColor, isSmall) {
+  // Gerade Indizes = Hauptfarbe (Orange), ungerade Indizes = Streifen (Weiß)
+  for (int i = 0; i < 7; i++) {
+    charColors[i] = (i % 2 == 0) ? mainColor : stripeColor;
+  }
 }
 
 float Fish::getMouthX() const {
@@ -32,7 +43,7 @@ int Fish::getCharY(int currentBaseY, float phase, int index, int direction) {
   }
 }
 
-void Fish::update(float dt, Food pellets[], int maxFood, int reservedFood) {
+void Fish::update(float dt, Food pellets[], int maxFood, uint16_t claimedMask) {
   if (eatTimer > 0.0f) {
     eatTimer -= dt;
     if (eatTimer < 0.0f) eatTimer = 0.0f;
@@ -53,9 +64,11 @@ void Fish::update(float dt, Food pellets[], int maxFood, int reservedFood) {
     currentTargetDistSq = dx * dx + dy * dy;
   }
 
-  // 1. Zuerst Futter suchen, das nicht schon vom anderen Fisch anvisiert wird
+  // 1. Zuerst nach unbeanspruchtem Futter suchen
   for (int i = 0; i < maxFood; i++) {
-    if (!pellets[i].active || i == reservedFood) continue;
+    if (!pellets[i].active) continue;
+    if ((claimedMask & (1 << i)) != 0) continue;
+
     float dx = pellets[i].x - fishCenterX;
     float dy = pellets[i].y - y;
     float distSq = dx * dx + dy * dy;
@@ -66,9 +79,19 @@ void Fish::update(float dt, Food pellets[], int maxFood, int reservedFood) {
     }
   }
 
-  // 2. Fallback: Wenn nur 1 Korn da ist, darf es gemeinsam verfolgt werden
-  if (targetFood == -1 && reservedFood != -1 && pellets[reservedFood].active) {
-    targetFood = reservedFood;
+  // 2. Fallback: Wenn alle aktiven Körner schon anvisiert sind, trotzdem mitschwimmen
+  if (targetFood == -1) {
+    for (int i = 0; i < maxFood; i++) {
+      if (!pellets[i].active) continue;
+      float dx = pellets[i].x - fishCenterX;
+      float dy = pellets[i].y - y;
+      float distSq = dx * dx + dy * dy;
+
+      if (distSq < currentTargetDistSq) {
+        targetFood = i;
+        currentTargetDistSq = distSq;
+      }
+    }
   }
 
   // 3. Schwimmbewegung ausführen
@@ -123,7 +146,6 @@ void Fish::draw(TFT_eSprite &sprite, int offsetX) {
   const char* charsLeft[7]  = {mouthOpen ? ">" : "<", "o", ")", ")", ")", ">", "<"};
   const char** chars = (dir == 1) ? charsRight : charsLeft;
 
-  // Zeichenabstände passend zur gewählten Schriftgröße
   const int bigRight[7]   = {0, 11, 22, 30, 38, 49, 62};
   const int bigLeft[7]    = {0, 13, 24, 32, 40, 51, 62};
   const int smallRight[7] = {0, 8, 16, 22, 28, 36, 46};
@@ -134,13 +156,16 @@ void Fish::draw(TFT_eSprite &sprite, int offsetX) {
     : ((dir == 1) ? bigRight   : bigLeft);
 
   sprite.setFreeFont(small ? &FreeSans9pt7b : &FreeSans12pt7b);
-  sprite.setTextColor(color);
   sprite.setTextDatum(MC_DATUM);
 
   int drawBaseX = (int)x + offsetX;
   int drawBaseY = (int)y;
 
   for (int i = 0; i < 7; i++) {
+    // Beim Linksschwimmen das Farbmuster spiegeln, damit Streifen am Körper bleiben
+    int colorIdx = (dir == 1) ? i : (6 - i);
+    sprite.setTextColor(charColors[colorIdx]);
+
     int charX = drawBaseX + offsets[i];
     if (mouthOpen) {
       if (dir == 1 && i == 6) charX += 1;
