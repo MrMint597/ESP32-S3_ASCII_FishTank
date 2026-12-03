@@ -27,9 +27,8 @@ Decor decor;
 
 const int NUM_FISH = 2;
 Fish fishes[NUM_FISH] = {
-  Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),             // Großer korallenroter Fisch
-  Fish(115.0f, 118.0f, 32.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true), // Kleiner Clownfisch (Orange/Weiß)
-  //Fish(220.0f, 64.0f, 29.0f, rgb565(0x4E, 0xCD, 0xC4), true)              // Kleiner türkiser Fisch
+  Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),            // Großer korallenroter Fisch
+  Fish(195.0f, 112.0f, 31.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true) // Kleiner Clownfisch (Orange/Weiß)
 };
 
 // Luftblasen der Fische + eigene Blase für die Miesmuschel
@@ -129,7 +128,7 @@ void drawScene(int offsetX) {
   // 3. ASCII-Futterteilchen
   drawFood(offsetX);
 
-  // 4. Alle Fische zeichnen
+  // 4. Beide Fische zeichnen
   for (int i = 0; i < NUM_FISH; i++) {
     fishes[i].draw(half, offsetX);
   }
@@ -167,8 +166,8 @@ void setup() {
 
   half.createSprite(160, 170);
 
-  // Türkisen Fisch direkt zum Start nach links schwimmen lassen
-  fishes[2].dir = -1;
+  // Clownfisch direkt zum Start nach links schwimmen lassen
+  fishes[1].dir = -1;
 
   lastFrame = millis();
 }
@@ -191,7 +190,7 @@ void loop() {
     }
   }
 
-  // 2. Alle Fische aktualisieren und Futterziele untereinander aufteilen
+  // 2. Beide Fische aktualisieren und Futterziele untereinander aufteilen
   uint16_t claimedMask = 0;
   for (int i = 0; i < NUM_FISH; i++) {
     fishes[i].update(dt, pellets, MAX_FOOD, claimedMask);
