@@ -21,7 +21,7 @@ bool Decor::consumeClamBubble(float &outX, float &outY) {
   if (!clamBubblePending) return false;
   clamBubblePending = false;
   outX = 159.0f;
-  outY = 157.0f;
+  outY = 155.0f;
   return true;
 }
 
@@ -33,37 +33,38 @@ void Decor::drawFloorLine(TFT_eSprite &sprite, int offsetX) {
   sprite.setFreeFont(&FreeSans9pt7b);
   sprite.setTextDatum(MC_DATUM);
 
-  // Wiederkehrendes ASCII-Muster für den Meeresboden über die vollen 320 px
-  const char* pattern[] = {"_", "_", ".", "_", ",", "o", "_", ".", "_", "~", "_", ","};
+  // Sand- und Kieselmuster entlang des unteren Randes (sichtbar bei Y ≈ 166)
+  const char* pattern[] = {"_", "_", ".", "_", ",", "o", "_", ".", "_", ",", "_", "o"};
   const int patternLen = 12;
 
   int index = 0;
-  for (int worldX = 5; worldX <= 315; worldX += 9) {
+  for (int worldX = 6; worldX <= 314; worldX += 9) {
     int px = worldX + offsetX;
-    // Nur Zeichen rendern, die in der aktuellen 160-px-Hälfte sichtbar sind
     if (px >= -12 && px <= 172) {
       const char* ch = pattern[index % patternLen];
 
+      // Y-Offset pro Zeichen ausgleichen, damit alle auf derselben Sandlinie liegen
       if (ch[0] == 'o') {
         sprite.setTextColor(pebbleColor);
-        sprite.drawString(ch, px, 165);
+        sprite.drawString(ch, px, 160);
+      } else if (ch[0] == '_') {
+        sprite.setTextColor(sandColor);
+        sprite.drawString(ch, px, 158);
       } else {
         sprite.setTextColor(sandColor);
-        // '_' sitzt im Font etwas tiefer, '.' und ',' liegen direkt auf der Linie
-        int py = (ch[0] == '_') ? 164 : 165;
-        sprite.drawString(ch, px, py);
+        sprite.drawString(ch, px, 159);
       }
     }
     index++;
   }
 
-  // Kurze Grasbüschel an freien Stellen zwischen den großen Seegras-Halmen
+  // Kurze Grasbüschel sitzen oberhalb der Sandlinie (kein Überlappen mit _ . , o)
   sprite.setTextColor(grassColor);
   const int tuftX[] = {48, 270};
   for (int i = 0; i < 2; i++) {
     int px = tuftX[i] + offsetX;
     if (px >= -12 && px <= 172) {
-      sprite.drawString("w", px, 162);
+      sprite.drawString("w", px, 154);
     }
   }
 }
@@ -75,13 +76,13 @@ void Decor::drawAnemone(TFT_eSprite &sprite, int x, int offsetX) {
   sprite.setFreeFont(&FreeSans9pt7b);
   sprite.setTextDatum(MC_DATUM);
 
-  // Fuß der Seeanemone
+  // Fuß der Seeanemone direkt auf dem Sandboden
   sprite.setTextColor(baseColor);
-  sprite.drawString("(_)", x + offsetX, 162);
+  sprite.drawString("(_)", x + offsetX, 159);
 
   // 4 Tentakel fächern sich nach oben auf und wiegen in der Strömung
   const int spreadX[4] = {-11, -4, 4, 11};
-  const int heightY[4] = {150, 146, 147, 151};
+  const int heightY[4] = {147, 143, 144, 148};
   const char* stems[4] = {"(", "(", ")", ")"};
 
   for (int i = 0; i < 4; i++) {
@@ -107,11 +108,11 @@ void Decor::drawClam(TFT_eSprite &sprite, int x, int offsetX) {
 
   sprite.setTextColor(shellColor);
   if (clamWasOpen) {
-    sprite.drawString("(  )", x + offsetX, 162);
+    sprite.drawString("(  )", x + offsetX, 159);
     sprite.setTextColor(pearlColor);
-    sprite.drawString("o", x + offsetX, 162);
+    sprite.drawString("o", x + offsetX, 159);
   } else {
-    sprite.drawString("(__)", x + offsetX, 163);
+    sprite.drawString("(__)", x + offsetX, 160);
   }
 }
 
@@ -122,11 +123,11 @@ void Decor::drawCoral(TFT_eSprite &sprite, int x, int offsetX) {
   sprite.setTextColor(coralColor);
   sprite.setTextDatum(MC_DATUM);
 
-  // Verzweigte Geweihkoralle
-  sprite.drawString("|", x + offsetX, 160);
-  sprite.drawString("Y", x + offsetX, 149);
-  sprite.drawString("v", x - 6 + offsetX, 138);
-  sprite.drawString("v", x + 6 + offsetX, 138);
+  // Verzweigte Geweihkoralle direkt auf dem Sandboden
+  sprite.drawString("|", x + offsetX, 157);
+  sprite.drawString("Y", x + offsetX, 146);
+  sprite.drawString("v", x - 6 + offsetX, 135);
+  sprite.drawString("v", x + 6 + offsetX, 135);
 }
 
 void Decor::draw(TFT_eSprite &sprite, int offsetX) {
