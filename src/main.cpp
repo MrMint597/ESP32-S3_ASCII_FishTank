@@ -25,28 +25,31 @@ unsigned long lastPressTime = 0;
 Seaweed seaweed;
 Decor decor;
 
-const int NUM_FISH = 3;
+const int NUM_FISH = 2;
 Fish fishes[NUM_FISH] = {
   Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),             // Großer korallenroter Fisch
   Fish(115.0f, 118.0f, 32.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true), // Kleiner Clownfisch (Orange/Weiß)
-  Fish(220.0f, 64.0f, 29.0f, rgb565(0x4E, 0xCD, 0xC4), true)              // Kleiner türkiser Fisch
+  //Fish(220.0f, 64.0f, 29.0f, rgb565(0x4E, 0xCD, 0xC4), true)              // Kleiner türkiser Fisch
 };
 
-// Luftblasen
+// Luftblasen der Fische + eigene Blase für die Miesmuschel
 struct Bubble {
   float x;
   float y;
   float speed;
   int radius;
+  bool active;
 };
 
 Bubble bubbles[5] = {
-  {110, 85, 19.0f, 2},
-  {145, 55, 25.0f, 4},
-  {190, 110, 22.0f, 3},
-  {230, 40, 28.0f, 5},
-  {75, 130, 21.0f, 2}
+  {110, 85, 19.0f, 2, true},
+  {145, 55, 25.0f, 4, true},
+  {190, 110, 22.0f, 3, true},
+  {230, 40, 28.0f, 5, true},
+  {75, 130, 21.0f, 2, true}
 };
+
+Bubble clamBubble = {159.0f, 157.0f, 22.0f, 3, false};
 
 // Futter-Vorrat
 const int MAX_FOOD = 16;
@@ -131,12 +134,18 @@ void drawScene(int offsetX) {
     fishes[i].draw(half, offsetX);
   }
 
-  // 5. Luftblasen in leichtem Cyan / Hellblau
+  // 5. Luftblasen der Fische + Muschelblase in leichtem Cyan / Hellblau
   uint16_t bubbleColor = half.color565(0x8C, 0xEC, 0xFF);
   for (int i = 0; i < 5; i++) {
     int wobbleX = (int)(bubbles[i].x + sin(bubbles[i].y * 0.06f + i) * 2.2f);
     half.drawSmoothCircle(wobbleX + offsetX, (int)bubbles[i].y,
                           bubbles[i].radius, bubbleColor, 0x00FFFFFF);
+  }
+
+  if (clamBubble.active) {
+    int wobbleX = (int)(clamBubble.x + sin(clamBubble.y * 0.08f) * 2.5f);
+    half.drawSmoothCircle(wobbleX + offsetX, (int)clamBubble.y,
+                          clamBubble.radius, bubbleColor, 0x00FFFFFF);
   }
 }
 
@@ -196,7 +205,17 @@ void loop() {
   seaweed.update(dt);
   decor.update(dt);
 
-  // 4. Luftblasen abwechselnd direkt vor dem Maul der Fische starten lassen
+  // Prüfen, ob sich die Muschel gerade geöffnet hat
+  float bx, by;
+  if (decor.consumeClamBubble(bx, by)) {
+    clamBubble.x = bx;
+    clamBubble.y = by;
+    clamBubble.radius = 3;
+    clamBubble.speed = 22.0f;
+    clamBubble.active = true;
+  }
+
+  // 4. Luftblasen der Fische aufsteigen lassen
   for (int i = 0; i < 5; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
@@ -205,6 +224,14 @@ void loop() {
       bubbles[i].x = fishes[fIdx].getMouthX() + (fishes[fIdx].dir * 4.0f);
       bubbles[i].radius = fishes[fIdx].small ? random(2, 4) : random(2, 6);
       bubbles[i].speed = 13.0f + bubbles[i].radius * 3.0f;
+    }
+  }
+
+  // Muschelblase aufsteigen lassen, bis sie oben aus dem Bild verschwindet
+  if (clamBubble.active) {
+    clamBubble.y -= clamBubble.speed * dt;
+    if (clamBubble.y < -5) {
+      clamBubble.active = false;
     }
   }
 

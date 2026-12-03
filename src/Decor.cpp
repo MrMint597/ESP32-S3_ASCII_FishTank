@@ -2,10 +2,27 @@
 
 Decor::Decor() {
   phase = 0.0f;
+  clamWasOpen = false;
+  clamBubblePending = false;
 }
 
 void Decor::update(float dt) {
   phase += 1.6f * dt;
+
+  // Flankenerkennung: genau beim Übergang von "geschlossen" zu "offen" Blase auslösen
+  bool isOpen = sin(phase * 0.65f) > 0.75f;
+  if (isOpen && !clamWasOpen) {
+    clamBubblePending = true;
+  }
+  clamWasOpen = isOpen;
+}
+
+bool Decor::consumeClamBubble(float &outX, float &outY) {
+  if (!clamBubblePending) return false;
+  clamBubblePending = false;
+  outX = 159.0f;
+  outY = 157.0f;
+  return true;
 }
 
 void Decor::drawFloorLine(TFT_eSprite &sprite, int offsetX) {
@@ -68,11 +85,8 @@ void Decor::drawClam(TFT_eSprite &sprite, int x, int offsetX) {
   sprite.setFreeFont(&FreeSans9pt7b);
   sprite.setTextDatum(MC_DATUM);
 
-  // Muschel öffnet sich alle paar Sekunden kurz und zeigt eine Perle
-  bool isOpen = sin(phase * 0.65f) > 0.75f;
-
   sprite.setTextColor(shellColor);
-  if (isOpen) {
+  if (clamWasOpen) {
     sprite.drawString("(  )", x + offsetX, 162);
     sprite.setTextColor(pearlColor);
     sprite.drawString("o", x + offsetX, 162);
@@ -82,7 +96,7 @@ void Decor::drawClam(TFT_eSprite &sprite, int x, int offsetX) {
 }
 
 void Decor::drawCoral(TFT_eSprite &sprite, int x, int offsetX) {
-  uint16_t coralColor = sprite.color565(0xB3, 0x88, 0xFF); // Lavendel-Violett
+  uint16_t coralColor = sprite.color565(0xB3, 0x88, 0xFF);
 
   sprite.setFreeFont(&FreeSans9pt7b);
   sprite.setTextColor(coralColor);
@@ -97,8 +111,8 @@ void Decor::drawCoral(TFT_eSprite &sprite, int x, int offsetX) {
 
 void Decor::draw(TFT_eSprite &sprite, int offsetX) {
   drawFloorLine(sprite, offsetX);
-  drawAnemone(sprite, 101, offsetX);  // Zwischen Seegras 72 und 130
-  drawClam(sprite, 159, offsetX);     // Zwischen Seegras 130 und 188
-  drawCoral(sprite, 216, offsetX);    // Zwischen Seegras 188 und 245
+  drawAnemone(sprite, 101, offsetX);
+  drawClam(sprite, 159, offsetX);
+  drawCoral(sprite, 216, offsetX);
   sprite.setTextDatum(TL_DATUM);
 }

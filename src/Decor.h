@@ -8,8 +8,13 @@ public:
   void update(float dt);
   void draw(TFT_eSprite &sprite, int offsetX);
 
+  // Gibt genau einmal true zurück, sobald sich die Muschel öffnet
+  bool consumeClamBubble(float &outX, float &outY);
+
 private:
   float phase;
+  bool clamWasOpen;
+  bool clamBubblePending;
 
   void drawFloorLine(TFT_eSprite &sprite, int offsetX);
   void drawAnemone(TFT_eSprite &sprite, int x, int offsetX);
