@@ -18,6 +18,11 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool
   targetFood = -1;
   eatTimer = 0.0f;
   mouthOpen = false;
+
+  eatenCount = 0;
+  maxCapacity = small ? 3 : 6;
+  digestTimer = 0.0f;
+  overfedTimer = 0.0f;
 }
 
 Fish::Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall)
@@ -34,6 +39,11 @@ float Fish::getMouthX() const {
 
 int Fish::getCharY(int currentBaseY, float phase, int index, int direction) {
   float scale = small ? 0.75f : 1.0f;
+  // Wenn der Fisch überfressen ist, schlängelt er nur noch ganz träge
+  if (overfedTimer > 0.0f) {
+    scale *= 0.35f;
+  }
+
   if (direction == 1) {
     float amplitude = (1.6f + (6 - index) * 0.45f) * scale;
     return currentBaseY + (int)(sin(phase + index * 0.75f) * amplitude);
@@ -47,6 +57,43 @@ void Fish::update(float dt, Food pellets[], int maxFood, uint16_t claimedMask) {
   if (eatTimer > 0.0f) {
     eatTimer -= dt;
     if (eatTimer < 0.0f) eatTimer = 0.0f;
+  }
+
+  // Sonderzustand: Fisch hat zu viel gegessen und treibt benommen an der Oberfläche
+  if (overfedTimer > 0.0f) {
+    overfedTimer -= dt;
+    targetFood = -1;
+    mouthOpen = false;
+
+    // Sanft nach oben an die Wasseroberfläche steigen
+    float surfaceY = small ? 13.0f : 15.0f;
+    y += (surfaceY - y) * 2.5f * dt;
+
+    // Langsames Treiben an der Oberfläche
+    float maxTurnX = 308.0f - width;
+    x += dir * (speed * 0.25f) * dt;
+    if (x > maxTurnX) dir = -1;
+    if (x < 10.0f)    dir = 1;
+
+    wigglePhase += 1.8f * dt;
+
+    if (overfedTimer <= 0.0f) {
+      overfedTimer = 0.0f;
+      eatenCount = 0; // Magen wieder leer, Fisch taucht zurück in seine Schwimmtiefe
+    }
+
+    x = constrain(x, 8.0f, 310.0f - width);
+    y = constrain(y, 12.0f, 156.0f);
+    return;
+  }
+
+  // Normale Verdauung: alle 4,5 Sekunden baut sich ein gefressenes Teilchen ab
+  if (eatenCount > 0) {
+    digestTimer += dt;
+    if (digestTimer >= 4.5f) {
+      digestTimer = 0.0f;
+      eatenCount--;
+    }
   }
 
   float centerOffset = width * 0.5f;
@@ -113,6 +160,13 @@ void Fish::update(float dt, Food pellets[], int maxFood, uint16_t claimedMask) {
       pellets[targetFood].active = false;
       targetFood = -1;
       eatTimer = 0.35f;
+
+      eatenCount++;
+      digestTimer = 0.0f;
+      if (eatenCount >= maxCapacity) {
+        overfedTimer = 5.0f;
+        eatTimer = 0.0f;
+      }
     }
   } else {
     float maxTurnX = 308.0f - width;
@@ -127,7 +181,7 @@ void Fish::update(float dt, Food pellets[], int maxFood, uint16_t claimedMask) {
   }
 
   x = constrain(x, 8.0f, 310.0f - width);
-  y = constrain(y, 18.0f, 156.0f);
+  y = constrain(y, 12.0f, 156.0f);
 
   // 4. Maulzustand bestimmen
   float updatedMouthX = getMouthX();
@@ -142,8 +196,9 @@ void Fish::update(float dt, Food pellets[], int maxFood, uint16_t claimedMask) {
 }
 
 void Fish::draw(TFT_eSprite &sprite, int offsetX) {
-  const char* charsRight[7] = {">", "<", "(", "(", "(", "o", mouthOpen ? "<" : ">"};
-  const char* charsLeft[7]  = {mouthOpen ? ">" : "<", "o", ")", ")", ")", ">", "<"};
+  const char* eyeChar = (overfedTimer > 0.0f) ? "x" : "o";
+  const char* charsRight[7] = {">", "<", "(", "(", "(", eyeChar, mouthOpen ? "<" : ">"};
+  const char* charsLeft[7]  = {mouthOpen ? ">" : "<", eyeChar, ")", ")", ")", ">", "<"};
   const char** chars = (dir == 1) ? charsRight : charsLeft;
 
   const int bigRight[7]   = {0, 11, 22, 30, 38, 49, 62};
@@ -162,7 +217,6 @@ void Fish::draw(TFT_eSprite &sprite, int offsetX) {
   int drawBaseY = (int)y;
 
   for (int i = 0; i < 7; i++) {
-    // Beim Linksschwimmen das Farbmuster spiegeln, damit Streifen am Körper bleiben
     int colorIdx = (dir == 1) ? i : (6 - i);
     sprite.setTextColor(charColors[colorIdx]);
 

@@ -32,6 +32,7 @@ public:
 
   float getMouthX() const;
   int getTargetFood() const { return targetFood; }
+  bool isOverfed() const { return overfedTimer > 0.0f; }
 
 private:
   float width;             // Gesamtbreite in Pixeln (62 px normal, 46 px klein)
@@ -40,6 +41,11 @@ private:
   int targetFood;          // Index des anvisierten Futterkorns (-1 = keins)
   float eatTimer;          // Countdown für die Kau-Animation
   bool mouthOpen;          // Aktueller Maulzustand (< oder >)
+
+  int eatenCount;          // Aktuelle Menge im Magen
+  int maxCapacity;         // Grenze bis zum Überfressen (3 klein, 6 groß)
+  float digestTimer;       // Timer zum schrittweisen Verdauen
+  float overfedTimer;      // Countdown für das Treiben an der Wasseroberfläche
 
   int getCharY(int currentBaseY, float phase, int index, int direction);
 };
