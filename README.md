@@ -81,4 +81,4 @@ FishTank/
 
 ## 🙌 Inspiration
 
-Die grundlegende Idee eines minimalistischen ASCII-Aquariums wurde durch ein Instagram-Projekt von [Pete Cybriwsky]([https://www.instagram.com/_re_pete?dmpr=MWVlZXg1MWlyd2JtOA==) inspiriert. Die komplette Codebasis sowie alle interaktiven Features (Fütterung, Nachtmodus, Glas-Klopfen, Fresskoma und Anemonen-Kuscheln) wurden von Grund auf neu entwickelt.
+Die grundlegende Idee eines minimalistischen ASCII-Aquariums wurde durch ein Instagram-Projekt von [Pete Cybriwsky (@_re_pete)](https://www.instagram.com/_re_pete/) inspiriert. Die komplette Codebasis sowie alle interaktiven Features (Fütterung, Nachtmodus, Glas-Klopfen, Fresskoma und Anemonen-Kuscheln) wurden von Grund auf neu entwickelt.
