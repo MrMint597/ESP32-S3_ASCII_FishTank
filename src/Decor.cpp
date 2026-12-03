@@ -10,6 +10,7 @@ Decor::Decor() {
     sparkles[i].life = 0.0f;
   }
 
+  // Startet beim ersten Erscheinen von links nach rechts
   crabActive = false;
   crabX = -18.0f;
   crabDir = 1;
@@ -72,14 +73,9 @@ void Decor::update(float dt, Food pellets[], int maxFood) {
     }
 
     if (crabSpawnTimer <= 0.0f) {
+      // Startet exakt an der Seite (crabX) und in der Richtung (crabDir),
+      // die beim letzten Rauslaufen vorbereitet wurde
       crabActive = true;
-      if (random(0, 2) == 0) {
-        crabX = -18.0f;
-        crabDir = 1;
-      } else {
-        crabX = 338.0f;
-        crabDir = -1;
-      }
     }
   } else {
     crabX += crabDir * 22.0f * dt;
@@ -94,8 +90,18 @@ void Decor::update(float dt, Food pellets[], int maxFood) {
       }
     }
 
-    if ((crabDir == 1 && crabX > 342.0f) || (crabDir == -1 && crabX < -22.0f)) {
+    // Rechts rausgelaufen -> für nächsten Auftritt rechts positionieren (läuft dann nach links)
+    if (crabDir == 1 && crabX > 342.0f) {
       crabActive = false;
+      crabX = 338.0f;
+      crabDir = -1;
+      crabSpawnTimer = 22.0f;
+    }
+    // Links rausgelaufen -> für nächsten Auftritt links positionieren (läuft dann nach rechts)
+    else if (crabDir == -1 && crabX < -22.0f) {
+      crabActive = false;
+      crabX = -18.0f;
+      crabDir = 1;
       crabSpawnTimer = 22.0f;
     }
   }
