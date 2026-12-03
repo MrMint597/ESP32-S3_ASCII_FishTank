@@ -4,6 +4,9 @@
 // Creating new TFT_eSPI object
 TFT_eSPI tft = TFT_eSPI();
 
+// To prevend flickering of the display 
+TFT_eSprite img = TFT_eSprite(&tft);
+
 void setup() {
   // Switch Display Power: ON
   pinMode(15, OUTPUT);
@@ -14,10 +17,12 @@ void setup() {
   tft.setRotation(1);
 
   // Fill screen black and draw fish
-  tft.fillScreen(TFT_BLACK);
-  tft.setTextSize(2);
-  tft.setTextColor(TFT_CYAN, TFT_BLACK);
-  tft.drawString("><(((o>", 50, 75);
+  img.createSprite(320, 170);
+
+  img.fillScreen(TFT_BLACK);
+  img.setTextSize(2);
+  img.setTextColor(TFT_CYAN, TFT_BLACK);
+  img.drawString("><(((o>", 50, 75);
 }
 
 void loop() {
