@@ -5,11 +5,13 @@
 TFT_eSPI tft = TFT_eSPI();
 
 void setup() {
-  // Switch Display Power: ON 
+  // Switch Display Power: ON
   pinMode(15, OUTPUT);
   digitalWrite(15, HIGH);
 
-
+  // Start display and rotate sideways
+  tft.init();
+  tft.setRotation(1);
 }
 
 void loop() {
@@ -17,6 +19,3 @@ void loop() {
 }
 
 // put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
-}
