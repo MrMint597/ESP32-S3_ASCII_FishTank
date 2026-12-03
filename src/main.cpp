@@ -24,7 +24,10 @@ void setup() {
 
   // Start display and rotate sideways
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(3);
+
+  // Changed to 8-Color-Depth
+  img.setColorDepth(8);
 
   // Fill screen black and draw fish
   img.createSprite(320, 170);
@@ -55,9 +58,23 @@ void loop() {
   img.fillScreen(TFT_BLACK);
   img.setTextSize(2);
 
-  
+  img.setTextColor(TFT_BLUE, TFT_BLACK);
+  img.drawString("~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~", 8, 6, 2);
+
   img.setTextColor(TFT_CYAN, TFT_BLACK);
-  img.drawString(dir == 1 ? "><(((o>" : "<o)))><", fishX, waveY);
+  img.drawString(dir == 1 ? "><(((o>" : "<o)))><", fishX, waveY, 4);
+
+  img.setTextColor(TFT_WHITE, TFT_BLACK);
+  img.drawString((bubbleY % 6 == 0) ? "o" : ".", bubbleX, bubbleY, 2);
+
+  bool sway = (millis() / 500) % 2 == 0;
+  int weedX[] = {25, 110, 195, 275};
+  img.setTextColor(TFT_GREEN, TFT_BLACK);
+  for (int i = 0; i < 4; i++) {
+    img.drawString(sway ? "(" : ")", weedX[i], 134, 2);
+    img.drawString(sway ? ")" : "(", weedX[i], 150, 2);
+  }
+
   img.pushSprite(0, 0);
 
   // put your main code here, to run repeatedly:
