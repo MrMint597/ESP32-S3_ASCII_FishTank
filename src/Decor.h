@@ -38,19 +38,11 @@ private:
   float crabSpawnTimer;
   float crabEatTimer;
 
-  // Flaschenpost
-  bool bottleActive;
-  float bottleX;
-  float bottleY;
-  float bottleSpawnTimer;
-  float bottleRestTimer;
-
   void spawnClamSparkles(float x, float y);
   void drawFloorLine(TFT_eSprite &sprite, int offsetX);
   void drawAnemone(TFT_eSprite &sprite, int x, int offsetX);
   void drawClam(TFT_eSprite &sprite, int x, int offsetX);
   void drawSparkles(TFT_eSprite &sprite, int offsetX);
   void drawCoral(TFT_eSprite &sprite, int x, int offsetX);
-  void drawBottle(TFT_eSprite &sprite, int offsetX);
   void drawCrab(TFT_eSprite &sprite, int offsetX);
 };

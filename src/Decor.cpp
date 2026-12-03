@@ -15,12 +15,6 @@ Decor::Decor() {
   crabDir = 1;
   crabSpawnTimer = 10.0f;
   crabEatTimer = 0.0f;
-
-  bottleActive = false;
-  bottleX = 120.0f;
-  bottleY = 8.0f;
-  bottleSpawnTimer = 14.0f;
-  bottleRestTimer = 0.0f;
 }
 
 void Decor::spawnClamSparkles(float x, float y) {
@@ -103,28 +97,6 @@ void Decor::update(float dt, Food pellets[], int maxFood) {
     if ((crabDir == 1 && crabX > 342.0f) || (crabDir == -1 && crabX < -22.0f)) {
       crabActive = false;
       crabSpawnTimer = 22.0f;
-    }
-  }
-
-  // 3. Flaschenpost sinkt von oben auf den Sandboden
-  if (!bottleActive) {
-    bottleSpawnTimer -= dt;
-    if (bottleSpawnTimer <= 0.0f) {
-      bottleActive = true;
-      bottleX = random(38, 282);
-      bottleY = 8.0f;
-      bottleRestTimer = 10.0f;
-    }
-  } else {
-    if (bottleY < 155.0f) {
-      bottleY += 13.0f * dt;
-      bottleX += sin(bottleY * 0.1f) * 5.0f * dt;
-    } else {
-      bottleRestTimer -= dt;
-      if (bottleRestTimer <= 0.0f) {
-        bottleActive = false;
-        bottleSpawnTimer = 28.0f;
-      }
     }
   }
 }
@@ -239,18 +211,6 @@ void Decor::drawCoral(TFT_eSprite &sprite, int x, int offsetX) {
   sprite.drawString("v", x + 6 + offsetX, 135);
 }
 
-void Decor::drawBottle(TFT_eSprite &sprite, int offsetX) {
-  if (!bottleActive) return;
-
-  int bx = (int)bottleX + offsetX;
-  if (bx < -25 || bx > 185) return;
-
-  sprite.setFreeFont(&FreeSans9pt7b);
-  sprite.setTextDatum(MC_DATUM);
-  sprite.setTextColor(sprite.color565(0x64, 0xDF, 0xDF));
-  sprite.drawString("[=o]", bx, (int)bottleY);
-}
-
 void Decor::drawCrab(TFT_eSprite &sprite, int offsetX) {
   if (!crabActive) return;
 
@@ -275,7 +235,6 @@ void Decor::draw(TFT_eSprite &sprite, int offsetX) {
   drawClam(sprite, 159, offsetX);
   drawSparkles(sprite, offsetX);
   drawCoral(sprite, 216, offsetX);
-  drawBottle(sprite, offsetX);
   drawCrab(sprite, offsetX);
   sprite.setTextDatum(TL_DATUM);
 }

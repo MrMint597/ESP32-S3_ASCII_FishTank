@@ -29,11 +29,8 @@ bool nightMode = false;
 unsigned long lastInteractionTime = 0;
 const unsigned long AUTO_NIGHT_TIMEOUT_MS = 180000UL; // 3 Minuten
 
-// Glas-Klopfen & Fisch-Smalltalk
+// Glas-Klopfen
 float knockTimer = 0.0f;
-float chatTimer = 0.0f;
-float chatCooldown = 3.0f;
-const char* chatText = "blub";
 
 // Instanzen unserer Klassen
 Seaweed seaweed;
@@ -178,7 +175,7 @@ void drawScene(int offsetX) {
   uint16_t bgColor = nightMode ? half.color565(0x04, 0x0B, 0x1E) : TFT_BLACK;
   half.fillSprite(bgColor);
 
-  // 1. Bodendeko (Sand, Anemone, Muschel, Glitzer, Koralle, Flaschenpost, Krabbe)
+  // 1. Bodendeko (Sand, Anemone, Muschel, Glitzer, Koralle, Krabbe)
   decor.draw(half, offsetX);
 
   // 2. Wiegendes Seegras
@@ -192,24 +189,7 @@ void drawScene(int offsetX) {
     fishes[i].draw(half, offsetX);
   }
 
-  // 5. Fisch-Smalltalk bei Begegnungen ('blub', '?', '<3')
-  if (chatTimer > 0.0f) {
-    float midX = (fishes[0].x + fishes[1].x + 54.0f) * 0.5f;
-    float midY = min(fishes[0].y, fishes[1].y) - 18.0f - (1.4f - chatTimer) * 4.0f;
-    int cx = (int)midX + offsetX;
-    if (cx >= -30 && cx <= 190) {
-      half.setFreeFont(&FreeSans9pt7b);
-      half.setTextDatum(MC_DATUM);
-      uint16_t chatColor = (chatText[0] == '<')
-        ? half.color565(0xFF, 0x75, 0x97)
-        : half.color565(0xD0, 0xF4, 0xFF);
-      half.setTextColor(chatColor);
-      half.drawString(chatText, cx, (int)midY);
-      half.setTextDatum(TL_DATUM);
-    }
-  }
-
-  // 6. Luftblasen (oder 'z'/'Z' im Nachtmodus)
+  // 5. Luftblasen (oder 'z'/'Z' im Nachtmodus)
   uint16_t bubbleColor = nightMode
     ? half.color565(0x9D, 0xB4, 0xFF)
     : half.color565(0x8C, 0xEC, 0xFF);
@@ -282,13 +262,6 @@ void loop() {
     if (knockTimer < 0.0f) knockTimer = 0.0f;
   }
 
-  if (chatTimer > 0.0f) {
-    chatTimer -= dt;
-  }
-  if (chatCooldown > 0.0f) {
-    chatCooldown -= dt;
-  }
-
   // 1. Futterteilchen absinken lassen (stoppen am Sandboden bei Y = 152)
   for (int i = 0; i < MAX_FOOD; i++) {
     if (pellets[i].active && pellets[i].y < 152.0f) {
@@ -307,21 +280,7 @@ void loop() {
     }
   }
 
-  // 3. Fisch-Smalltalk prüfen, wenn sich beide Fische nahe kommen
-  if (!nightMode && chatCooldown <= 0.0f &&
-      !fishes[0].isStartled() && !fishes[1].isStartled() &&
-      !fishes[0].isOverfed() && !fishes[1].isOverfed()) {
-    float dx = abs((fishes[0].x + 31.0f) - (fishes[1].x + 23.0f));
-    float dy = abs(fishes[0].y - fishes[1].y);
-    if (dx < 68.0f && dy < 22.0f) {
-      const char* phrases[3] = {"blub", "?", "<3"};
-      chatText = phrases[random(0, 3)];
-      chatTimer = 1.4f;
-      chatCooldown = 10.0f;
-    }
-  }
-
-  // 4. Seegras und Bodendeko (inkl. Krabbe, Flaschenpost, Glitzer) aktualisieren
+  // 3. Seegras und Bodendeko (inkl. Krabbe, Glitzer) aktualisieren
   seaweed.update(dt);
   decor.update(dt, pellets, MAX_FOOD);
 
@@ -334,7 +293,7 @@ void loop() {
     clamBubble.active = true;
   }
 
-  // 5. Luftblasen der Fische aufsteigen lassen
+  // 4. Luftblasen der Fische aufsteigen lassen
   for (int i = 0; i < 5; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
@@ -353,7 +312,7 @@ void loop() {
     }
   }
 
-  // 6. Linke und rechte Bildschirmhälfte senden (inkl. Wackel-Effekt beim Klopfen)
+  // 5. Linke und rechte Bildschirmhälfte senden (inkl. Wackel-Effekt beim Klopfen)
   int shakeX = (knockTimer > 0.0f) ? (int)(sin(knockTimer * 55.0f) * (knockTimer * 10.0f)) : 0;
 
   drawScene(0 + shakeX);
