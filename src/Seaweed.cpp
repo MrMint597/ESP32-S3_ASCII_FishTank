@@ -26,7 +26,7 @@ void Seaweed::draw(TFT_eSprite &sprite, int offsetX) {
       float alignX = (s % 2 == 0) ? -1.0f : 1.0f;
 
       int charX = (int)(baseX[i] + swayX + alignX) + offsetX;
-      int charY = 161 - s * 12;
+      int charY = 157 - s * 12;
 
       sprite.drawString(ch, charX, charY);
     }

@@ -184,7 +184,7 @@ void loop() {
 
   // 1. Futterteilchen absinken lassen (stoppen am Boden bei Y = 160)
   for (int i = 0; i < MAX_FOOD; i++) {
-    if (pellets[i].active && pellets[i].y < 160.0f) {
+    if (pellets[i].active && pellets[i].y < 156.0f) {
       pellets[i].y += pellets[i].speed * dt;
       pellets[i].x += sin(pellets[i].y * 0.12f + i) * 6.0f * dt;
     }
