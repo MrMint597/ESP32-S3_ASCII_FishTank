@@ -7,6 +7,12 @@ TFT_eSPI tft = TFT_eSPI();
 // To prevend flickering of the display 
 TFT_eSprite img = TFT_eSprite(&tft);
 
+// Initializing variables for movement of the fish
+int fishX = 20;
+int fishY = 75;
+int dir = 1;                        // Direction for the fish -> 1= to the right; -1= to the left
+unsigned long lastFrame = 0;        // Saves time of the last frame
+
 void setup() {
   // Switch Display Power: ON
   pinMode(15, OUTPUT);
