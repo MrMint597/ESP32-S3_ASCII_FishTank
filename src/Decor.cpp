@@ -26,25 +26,45 @@ bool Decor::consumeClamBubble(float &outX, float &outY) {
 }
 
 void Decor::drawFloorLine(TFT_eSprite &sprite, int offsetX) {
-  uint16_t sandColor  = sprite.color565(0x9E, 0x92, 0x76);
-  uint16_t grassColor = sprite.color565(0x70, 0xE0, 0x00);
+  uint16_t sandColor   = sprite.color565(0xB8, 0xA9, 0x82); // Warmes Sandbeige
+  uint16_t pebbleColor = sprite.color565(0x8A, 0x7F, 0x66); // Dunkleres Steingrau
+  uint16_t grassColor  = sprite.color565(0x70, 0xE0, 0x00); // Frisches Gelbgrün
 
   sprite.setFreeFont(&FreeSans9pt7b);
   sprite.setTextDatum(MC_DATUM);
 
-  // Kiesel und Sandstruktur entlang des unteren Randes (Y = 166)
-  sprite.setTextColor(sandColor);
-  const int pebbleX[] = {12, 48, 86, 144, 176, 232, 272, 310};
-  const char* pebbleChars[] = {".", "o", ",", ".", "o", ",", ".", ","};
-  for (int i = 0; i < 8; i++) {
-    sprite.drawString(pebbleChars[i], pebbleX[i] + offsetX, 166);
+  // Wiederkehrendes ASCII-Muster für den Meeresboden über die vollen 320 px
+  const char* pattern[] = {"_", "_", ".", "_", ",", "o", "_", ".", "_", "~", "_", ","};
+  const int patternLen = 12;
+
+  int index = 0;
+  for (int worldX = 5; worldX <= 315; worldX += 9) {
+    int px = worldX + offsetX;
+    // Nur Zeichen rendern, die in der aktuellen 160-px-Hälfte sichtbar sind
+    if (px >= -12 && px <= 172) {
+      const char* ch = pattern[index % patternLen];
+
+      if (ch[0] == 'o') {
+        sprite.setTextColor(pebbleColor);
+        sprite.drawString(ch, px, 165);
+      } else {
+        sprite.setTextColor(sandColor);
+        // '_' sitzt im Font etwas tiefer, '.' und ',' liegen direkt auf der Linie
+        int py = (ch[0] == '_') ? 164 : 165;
+        sprite.drawString(ch, px, py);
+      }
+    }
+    index++;
   }
 
-  // Kurze Grasbüschel am Boden zwischen den großen Halmen
+  // Kurze Grasbüschel an freien Stellen zwischen den großen Seegras-Halmen
   sprite.setTextColor(grassColor);
-  const int tuftX[] = {46, 268};
+  const int tuftX[] = {48, 270};
   for (int i = 0; i < 2; i++) {
-    sprite.drawString("w", tuftX[i] + offsetX, 163);
+    int px = tuftX[i] + offsetX;
+    if (px >= -12 && px <= 172) {
+      sprite.drawString("w", px, 162);
+    }
   }
 }
 
