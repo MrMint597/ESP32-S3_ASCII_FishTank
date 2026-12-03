@@ -13,6 +13,7 @@ void setup() {
   tft.init();
   tft.setRotation(1);
 
+  // Fill screen black and draw fish
   tft.fillScreen(TFT_BLACK);
   tft.setTextSize(2);
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
