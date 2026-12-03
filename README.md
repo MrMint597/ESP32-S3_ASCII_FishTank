@@ -52,15 +52,15 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 
 ```text
 FishTank/
-├── platformio.ini       # Board-Konfiguration & TFT_eSPI Build-Flags
+├── platformio.ini      
 ├── assets/
-│   ├── FishTank1.png    # Foto 1
-│   └── FishTank2.png    # Foto 2
+│   ├── FishTank1.png    
+│   └── FishTank2.png   
 └── src/
-    ├── main.cpp         # Hauptschleife (~60 FPS), Tastenlogik, Nachtmodus & Half-Sprite-Rendering
-    ├── Fish.h / .cpp    # Fisch-Klasse (Bewegung, Farbmuster, Futtersuche, Fresskoma, Anemonen-Kuscheln)
-    ├── Seaweed.h / .cpp # Animierte Seegras-Halme mit Sinus-Strömung
-    └── Decor.h / .cpp   # Meeresboden (_, ., ,), Seeanemone, Geweihkoralle & Miesmuschel inkl. Glitzer
+    ├── main.cpp         
+    ├── Fish.h / .cpp    
+    ├── Seaweed.h / .cpp 
+    └── Decor.h / .cpp 
 ```
 
 ---
