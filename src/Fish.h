@@ -20,7 +20,7 @@ public:
   float baseY;             // Mittlere Schwimmtiefe
   uint16_t charColors[7];  // Eigene Farbe für jedes der 7 ASCII-Zeichen
   bool small;              // true = kleine Variante (FreeSans9pt7b)
-  bool isClownfish;        // true = kuschelt gelegentlich mit der Seeanemone
+  bool isClownfish;        // true = schwimmt gelegentlich in der Seeanemone
 
   // Konstruktor 1: Einfarbiger Fisch
   Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall = false);
@@ -55,7 +55,7 @@ private:
   float startleTimer;
   float shelterTargetX;
 
-  // Anemonen-Kuscheln (nur Clownfisch)
+  // Anemonen-Kontakt (nur Clownfisch)
   float anemoneTimer;
   float anemoneCooldown;
   float anemonePhase;
