@@ -30,14 +30,14 @@ bool nightMode = false;
 // Glas-Klopfen
 float knockTimer = 0.0f;
 
-// Instanzen unserer Klassen
+// Instanzen der Klassen
 Seaweed seaweed;
 Decor decor;
 
 const int NUM_FISH = 2;
 Fish fishes[NUM_FISH] = {
-  Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),            // Großer korallenroter Fisch
-  Fish(195.0f, 112.0f, 31.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true) // Kleiner Clownfisch (Orange/Weiß)
+  Fish(20.0f,  92.0f, 36.0f, rgb565(0xE2, 0x5D, 0x5F), false),            // Großer, rosa-farbender Fisch
+  Fish(195.0f, 112.0f, 31.0f, rgb565(0xFF, 0x6B, 0x1A), TFT_WHITE, true) // Kleiner Clownfisch
 };
 
 // Luftblasen der Fische + Muschelblase
@@ -98,7 +98,7 @@ void handleButtons() {
 
   }
 
-  // 1. Beide Tasten gleichzeitig -> Ans Glas klopfen!
+  // Beide Tasten gleichzeitig drücken -> Ans Glas klopfen wird simuliert
   if (btn0 == LOW && btn14 == LOW && !comboHandled) {
     comboHandled = true;
     longPressHandled = true;
@@ -109,7 +109,7 @@ void handleButtons() {
     fishes[1].startle(245.0f);
   }
 
-  // 2. Langer Tastendruck (> 700 ms) -> Nachtmodus umschalten
+  // Langer Tastendruck (> 700 ms) -> Nachtmodus umschalten
   if (!comboHandled && !longPressHandled) {
     bool held0  = (btn0 == LOW && (now - btn0DownTime > 700));
     bool held14 = (btn14 == LOW && (now - btn14DownTime > 700));
@@ -119,7 +119,7 @@ void handleButtons() {
     }
   }
 
-  // 3. Kurzer Tastendruck beim Loslassen -> Füttern (und ggf. aus Nachtmodus wecken)
+  // Kurzer Tastendruck: beim Loslassen -> Fische füttern und ggf. aus Nachtmodus wecken
   if (!comboHandled && !longPressHandled) {
     if (lastBtn0 == LOW && btn0 == HIGH && (now - btn0DownTime > 30)) {
       if (nightMode) setNightMode(false);
@@ -169,21 +169,21 @@ void drawScene(int offsetX) {
   uint16_t bgColor = nightMode ? half.color565(0x04, 0x0B, 0x1E) : TFT_BLACK;
   half.fillSprite(bgColor);
 
-  // 1. Bodendeko (Sand, Anemone, Muschel, Glitzer, Koralle, Krabbe)
+  // Bodendeko (Sand, Anemone, Muschel, Glitzer, Koralle, Krabbe)
   decor.draw(half, offsetX);
 
-  // 2. Wiegendes Seegras
+  // Seegras
   seaweed.draw(half, offsetX);
 
-  // 3. ASCII-Futterteilchen
+  // Futterteilchen
   drawFood(offsetX);
 
-  // 4. Beide Fische zeichnen
+  // Beide Fische zeichnen
   for (int i = 0; i < NUM_FISH; i++) {
     fishes[i].draw(half, offsetX);
   }
 
-  // 5. Luftblasen (oder 'z'/'Z' im Nachtmodus)
+  // Luftblasen (oder 'z'/'Z' im Nachtmodus)
   uint16_t bubbleColor = nightMode
     ? half.color565(0x9D, 0xB4, 0xFF)
     : half.color565(0x8C, 0xEC, 0xFF);
@@ -234,7 +234,7 @@ void setup() {
 
   half.createSprite(160, 170);
 
-  // Clownfisch direkt zum Start nach links schwimmen lassen
+  // Clownfisch schwimmt direkt zum Start nach links
   fishes[1].dir = -1;
 
 
@@ -256,7 +256,7 @@ void loop() {
     if (knockTimer < 0.0f) knockTimer = 0.0f;
   }
 
-  // 1. Futterteilchen absinken lassen (stoppen am Sandboden bei Y = 152)
+  // Futterteilchen absinken lassen (stoppen am Sandboden bei Y = 152)
   for (int i = 0; i < MAX_FOOD; i++) {
     if (pellets[i].active && pellets[i].y < 152.0f) {
       pellets[i].y += pellets[i].speed * dt;
@@ -264,7 +264,7 @@ void loop() {
     }
   }
 
-  // 2. Beide Fische aktualisieren und Futterziele aufteilen
+  // Beide Fische aktualisieren und Futterziele aufteilen
   uint16_t claimedMask = 0;
   for (int i = 0; i < NUM_FISH; i++) {
     fishes[i].update(dt, pellets, MAX_FOOD, claimedMask, nightMode);
@@ -274,7 +274,7 @@ void loop() {
     }
   }
 
-  // 3. Seegras und Bodendeko (inkl. Krabbe, Glitzer) aktualisieren
+  // Seegras und Bodendeko aktualisieren
   seaweed.update(dt);
   decor.update(dt);
 
@@ -287,7 +287,7 @@ void loop() {
     clamBubble.active = true;
   }
 
-  // 4. Luftblasen der Fische aufsteigen lassen
+  // Luftblasen der Fische aufsteigen lassen
   for (int i = 0; i < 5; i++) {
     bubbles[i].y -= bubbles[i].speed * dt;
     if (bubbles[i].y < -5) {
@@ -306,7 +306,7 @@ void loop() {
     }
   }
 
-  // 5. Linke und rechte Bildschirmhälfte senden (inkl. Wackel-Effekt beim Klopfen)
+  // Linke und rechte Bildschirmhälfte senden (inkl. Wackel-Effekt beim Klopfen)
   int shakeX = (knockTimer > 0.0f) ? (int)(sin(knockTimer * 55.0f) * (knockTimer * 10.0f)) : 0;
 
   drawScene(0 + shakeX);
