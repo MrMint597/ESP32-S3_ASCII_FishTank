@@ -26,8 +26,6 @@ bool longPressHandled = false;
 
 // Nachtmodus & Interaktions-Timer
 bool nightMode = false;
-unsigned long lastInteractionTime = 0;
-const unsigned long AUTO_NIGHT_TIMEOUT_MS = 180000UL; // 3 Minuten
 
 // Glas-Klopfen
 float knockTimer = 0.0f;
@@ -93,11 +91,11 @@ void handleButtons() {
   // Startzeitpunkt beim Drücken merken
   if (lastBtn0 == HIGH && btn0 == LOW) {
     btn0DownTime = now;
-    lastInteractionTime = now;
+
   }
   if (lastBtn14 == HIGH && btn14 == LOW) {
     btn14DownTime = now;
-    lastInteractionTime = now;
+
   }
 
   // 1. Beide Tasten gleichzeitig -> Ans Glas klopfen!
@@ -142,10 +140,6 @@ void handleButtons() {
     longPressHandled = false;
   }
 
-  // Automatischer Nachtmodus nach 3 Minuten ohne Tastendruck
-  if (!nightMode && (now - lastInteractionTime > AUTO_NIGHT_TIMEOUT_MS)) {
-    setNightMode(true);
-  }
 
   lastBtn0 = btn0;
   lastBtn14 = btn14;
@@ -243,7 +237,7 @@ void setup() {
   // Clownfisch direkt zum Start nach links schwimmen lassen
   fishes[1].dir = -1;
 
-  lastInteractionTime = millis();
+
   lastFrame = millis();
 }
 
