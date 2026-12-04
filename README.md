@@ -7,9 +7,10 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 ## ✨ Highlights
 
 - **Zwei individuelle Fische:** Ein großer korallenroter Fisch und ein gestreifter Clownfisch (Orange/Weiß) mit animierter Schwimmbewegung, Kau-Animation beim Fressen und intelligenter Futteraufteilung per Bitmaske.
+  - Bei Bedarf können noch mehrere Fische hinzugefügt werden
 - **Lebendige Unterwasserwelt:** Wiegendes Seegras, eine leuchtende Seeanemone, eine Geweihkoralle, eine Sand- und Kieselstruktur sowie eine Miesmuschel mit Perle, Luftblasen und Glitzerpartikeln.
 - **Interaktive Steuerung:** Füttern, ans Glas klopfen und Nachtmodus direkt über die beiden Onboard-Tasten (`GPIO 0` und `GPIO 14`).
-
+- Bei Bedarf können noch mehrere Fische hinzugefügt werden.
 ---
 
 ## 📸 Fotos
@@ -65,7 +66,7 @@ FishTank/
 
 ---
 
-## ⚙️ Technische Besonderheiten
+##  Technische Besonderheiten
 
 - **Split-Screen Half-Sprite-Rendering:** Um das 32.768-Pixel-Limit des 8-Bit-Parallelbusses bei 16-Bit-Farbtiefe (`320 × 170 = 54.400 Pixel`) zu umgehen und Tearing auf der rechten Displayhälfte zu verhindern, wird die Szene pro Frame in ein halbes Sprite (`160 × 170 px`) gezeichnet und in zwei Schritten (`offsetX = 0` und `offsetX = -160`) ans Display gesendet.
 - **Vektor-Fonts statt Bitmap-Blöcken:** Alle ASCII-Elemente werden mit den skalierten FreeFonts `&FreeSans12pt7b` (großer Fisch) und `&FreeSans9pt7b` (Clownfisch, Pflanzen, Futter und Deko) gezeichnet.
@@ -73,12 +74,12 @@ FishTank/
 
 ---
 
-## 🚀 Installation & Build (VS Code + PlatformIO)
+## Installation & Build ( mit VS Code und PlatformIO)
 
 1. Repository klonen und den Projektordner in **VS Code** mit installierter **PlatformIO IDE**-Erweiterung öffnen.
 2. Sicherstellen, dass in der `platformio.ini` die Bibliothek `bodmer/TFT_eSPI` eingebunden und `Setup206_LilyGo_T_Display_S3.h` über `build_flags` aktiviert ist.
 3. Das LILYGO T-Display-S3 per USB-C verbinden und über **PlatformIO: Upload** kompilieren und flashen.
 
-## 🙌 Inspiration
+## Inspiration
 
 Die grundlegende Idee eines minimalistischen ASCII-Aquariums wurde durch ein Instagram-Projekt von [Pete Cybriwsky (@_re_pete)](https://www.instagram.com/_re_pete/) inspiriert. Die komplette Codebasis sowie alle interaktiven Features (Fütterung, Nachtmodus, Glas-Klopfen, Fresskoma und Anemonen-Kuscheln) wurden von Grund auf neu entwickelt.
