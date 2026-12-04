@@ -21,7 +21,7 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool
   mouthOpen = false;
 
   eatenCount = 0;
-  maxCapacity = small ? 3 : 6;
+  maxCapacity = small ? 5 : 8;
   digestTimer = 0.0f;
   overfedTimer = 0.0f;
 
