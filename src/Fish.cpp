@@ -1,6 +1,6 @@
 #include "Fish.h"
 
-Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall) {
+Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall, String name) {
   x = startX;
   y = startY;
   baseY = startY;
@@ -33,7 +33,7 @@ Fish::Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool
   anemonePhase = 0.0f;
 }
 
-Fish::Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall)
+Fish::Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall, String name)
   : Fish(startX, startY, swimSpeed, mainColor, isSmall) {
   isClownfish = true;
   for (int i = 0; i < 7; i++) {

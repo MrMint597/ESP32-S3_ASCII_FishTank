@@ -21,12 +21,13 @@ public:
   uint16_t charColors[7];  // Eigene Farbe für jedes der 7 ASCII-Zeichen
   bool small;              // true = kleine Variante (FreeSans9pt7b)
   bool isClownfish;        // true = schwimmt gelegentlich in der Seeanemone
+  String name;
 
   // Konstruktor 1: Einfarbiger Fisch
-  Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall = false);
+  Fish(float startX, float startY, float swimSpeed, uint16_t fishColor, bool isSmall = false, String name = "Helene Fisch");
 
   // Konstruktor 2: Gestreifter Fisch (Clownfisch)
-  Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall = false);
+  Fish(float startX, float startY, float swimSpeed, uint16_t mainColor, uint16_t stripeColor, bool isSmall = false, String name = "matjes");
 
   void update(float dt, Food pellets[], int maxFood, uint16_t claimedMask = 0, bool isNightMode = false);
   void draw(TFT_eSprite &sprite, int offsetX);
