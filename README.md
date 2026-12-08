@@ -10,7 +10,6 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
   - Bei Bedarf können noch mehrere Fische hinzugefügt werden
 - **Lebendige Unterwasserwelt:** Wiegendes Seegras, eine leuchtende Seeanemone, eine Geweihkoralle, eine Sand- und Kieselstruktur sowie eine Miesmuschel mit Perle, Luftblasen und Glitzerpartikeln.
 - **Interaktive Steuerung:** Füttern, ans Glas klopfen und Nachtmodus direkt über die beiden Onboard-Tasten (`GPIO 0` und `GPIO 14`).
-- Bei Bedarf können noch mehrere Fische hinzugefügt werden.
 ---
 
 ## 📸 Fotos
@@ -32,8 +31,8 @@ Ein interaktives ASCII-Aquarium für das **LILYGO T-Display-S3** (ESP32-S3 mit 1
 | **Dreifach füttern** | **`GPIO 14` (User)** kurz drücken | Lässt **3** Futterteilchen gleichzeitig ins Becken rieseln. |
 | **Ans Glas klopfen** | **`GPIO 0` + `GPIO 14`** gleichzeitig drücken | Das Aquarium wackelt kurz, beide Fische bekommen ein **`!`** über dem Kopf und flüchten ins Seegras. |
 | **Nachtmodus umschalten** | **`GPIO 0` oder `GPIO 14`** lang drücken (`> 0,7 s`) | Dimmt das Display (`GPIO 38`), färbt das Wasser dunkelblau und lässt die Fische mit **`z` / `Z`**-Blasen schlafen. |
-| **Auto-Nachtmodus & Wecken** | **3 Minuten** ohne Tastendruck / danach kurzer Druck | Schaltet automatisch in den Nachtmodus; jeder kurze Tastendruck weckt die Fische wieder auf und füttert sie. |
-| **Fresskoma (`x`-Auge)** | Kleiner Clownfisch frisst **3**, großer Fisch **6** Teilchen | Der satte Fisch treibt 5 Sekunden lang mit **`x`** als Auge an der Wasseroberfläche. |
+| **Wecken** |**`GPIO 0` (BOOT) oder `GPIO 14` (User)** kurz drücken| Kurzer Tastendruck weckt die Fische wieder auf und füttert sie. |
+| **Fresskoma** | Kleiner Clownfisch frisst **3**, großer Fisch **6** Teilchen | Der satte Fisch treibt 5 Sekunden lang mit **`x`** als Auge an der Wasseroberfläche. |
 | **Anemonen-Kuscheln** | Automatisch (alle ~18 s, wenn kein Futter da ist) | Der Clownfisch schwimmt in die Seeanemone (`X = 101`) und schaukelt im Takt der Tentakel mit. |
 | **Muschel-Blase & Glitzer** | Muschel öffnet sich alle paar Sekunden | Stößt eine Luftblase aus; bei jedem zweiten Öffnen steigt zusätzlich ein Schwall **`*`**- und **`+`**-Funken auf. |
 
@@ -82,4 +81,4 @@ FishTank/
 
 ## Inspiration
 
-Die grundlegende Idee eines minimalistischen ASCII-Aquariums wurde durch ein Instagram-Projekt von [Pete Cybriwsky (@_re_pete)](https://www.instagram.com/_re_pete/) inspiriert. Die komplette Codebasis sowie alle interaktiven Features (Fütterung, Nachtmodus, Glas-Klopfen, Fresskoma und Anemonen-Kuscheln) wurden von Grund auf neu entwickelt.
+Die grundlegende Idee des minimalistischen ASCII-Aquariums wurde durch ein Instagram-Projekt von [Pete Cybriwsky (@_re_pete)](https://www.instagram.com/_re_pete/) inspiriert. Die komplette Codebasis sowie alle interaktiven Features (Fütterung, Nachtmodus, Glas-Klopfen, Fresskoma und Anemonen-Kuscheln) wurden von Grund auf neu entwickelt.
